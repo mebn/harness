@@ -31,12 +31,15 @@ import { cn } from "@/lib/utils";
 import { useDrag, type Drag, type DragTarget, type FrozenGeometry } from "@/stores/drag-store";
 import { useApp } from "@/stores/app-store";
 import { GAP, MIN_WINDOW, canElevate, layoutFits, useGroups, type Group } from "@/stores/group-store";
+import { useSettings } from "@/stores/settings-store";
 import { useTabLayer, type Placement } from "@/stores/tab-layer-store";
 import { KindPicker } from "./kind-picker";
 import { TabIcon, useTabLabel } from "./tab-meta";
 
 /** Height of a window's header (tab strip), plus its 1px border. */
 const HEADER = 40;
+/** The header's height: none when tabs are hidden in settings. */
+const useHeader = () => (useSettings((s) => s.showTabs) ? HEADER : 0);
 const BORDER = 1;
 /** Pointer travel before a press becomes a drag. */
 const DRAG_THRESHOLD = 5;
@@ -78,6 +81,7 @@ export function GroupView({ group, active }: { group: Group; active: boolean }) 
   const [resizing, setResizing] = useState(false);
   const drag = useDrag((s) => (s.drag?.groupId === group.id ? s.drag : null));
   const setViewport = useGroups((s) => s.setViewport);
+  const header = useHeader();
 
   // Measured before the first paint, so a group opens already laid out.
   useLayoutEffect(() => {
@@ -151,7 +155,7 @@ export function GroupView({ group, active }: { group: Group; active: boolean }) 
         if (!started) {
           if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_THRESHOLD) return;
           started = true;
-          const geometry = freeze(container.current, rectsRef.current);
+          const geometry = freeze(container.current, rectsRef.current, useSettings.getState().showTabs ? HEADER : 0);
           store.start({ groupId: group.id, projectId: group.projectId, payload, label, icon, geometry, onDrop }, ev.clientX, ev.clientY);
         }
         const d = useDrag.getState().drag;
@@ -205,7 +209,7 @@ export function GroupView({ group, active }: { group: Group; active: boolean }) 
       const pane = paneOfTabId.get(tab.id);
       const rect = pane && rects[pane.id];
       if (!pane || !rect) continue;
-      placements[tab.id] = { paneId: pane.id, style: bodyRect(rect, size), shown: pane.active === tab.id && !hiddenPane(pane.id) };
+      placements[tab.id] = { paneId: pane.id, style: bodyRect(rect, size, header), shown: pane.active === tab.id && !hiddenPane(pane.id) };
     }
     report(group.id, placements, settled && !resizing);
   });
@@ -256,15 +260,15 @@ function relRect(r: Rect, size: Size, inset = { left: 0, right: 0, top: 0, botto
   };
 }
 
-function bodyRect(r: Rect, size: Size): React.CSSProperties {
+function bodyRect(r: Rect, size: Size, header: number): React.CSSProperties {
   // Cards have only right and bottom borders (see .pane-card).
-  return relRect(r, size, { left: 0, right: BORDER, top: HEADER, bottom: BORDER });
+  return relRect(r, size, { left: 0, right: BORDER, top: header, bottom: BORDER });
 }
 
 /** Snapshot of where windows and tab buttons are on screen when a drag starts. */
-function freeze(container: HTMLElement | null, rects: Record<string, Rect>): FrozenGeometry {
+function freeze(container: HTMLElement | null, rects: Record<string, Rect>, header: number): FrozenGeometry {
   const box = container?.getBoundingClientRect();
-  if (!container || !box) return { panes: [], headerHeight: HEADER };
+  if (!container || !box) return { panes: [], headerHeight: header };
   const panes = Object.entries(rects).map(([id, r]) => ({
     id,
     rect: { left: box.left + r.left, top: box.top + r.top, width: r.width, height: r.height },
@@ -273,7 +277,7 @@ function freeze(container: HTMLElement | null, rects: Record<string, Rect>): Fro
       return { index: Number(el.dataset.tabIndex), rect: { left: t.left, top: t.top, width: t.width, height: t.height } };
     }),
   }));
-  return { panes, headerHeight: HEADER };
+  return { panes, headerHeight: header };
 }
 
 /** Where the pointer would drop: a sidebar row, the sidebar, or a spot in the source group. */
@@ -303,9 +307,11 @@ function hitTest(x: number, y: number, drag: Drag): DragTarget | null {
       ["bottom", 1 - fy],
     ];
     const [side, d] = edges.reduce((a, b) => (b[1] < a[1] ? b : a));
+    // With tabs hidden (no header) nothing joins a window: it always goes beside one.
+    const tabs = drag.geometry.headerHeight > 0;
     return {
       kind: "layout",
-      target: d < EDGE_ZONE ? { kind: "edge", paneId: pane.id, side } : { kind: "center", paneId: pane.id },
+      target: d < EDGE_ZONE || !tabs ? { kind: "edge", paneId: pane.id, side } : { kind: "center", paneId: pane.id },
     };
   }
   return null;
@@ -415,8 +421,8 @@ function Gutter({
     >
       <span
         className={cn(
-          "absolute rounded-full transition-colors group-hover/gutter:bg-foreground/15 group-active/gutter:bg-foreground/25",
-          row ? "inset-y-6 left-1/2 w-0.5 -translate-x-1/2" : "inset-x-6 top-1/2 h-0.5 -translate-y-1/2",
+          "absolute transition-colors group-hover/gutter:bg-foreground/15 group-active/gutter:bg-foreground/25",
+          row ? "inset-y-0 left-1/2 w-0.5 -translate-x-1/2" : "inset-x-0 top-1/2 h-0.5 -translate-y-1/2",
         )}
       />
     </div>
@@ -431,6 +437,7 @@ function PaneFrame({ pane, rect, size, hidden }: { pane: PaneNode; rect: Rect | 
   // Only windows opened after the group is on screen fade in.
   const [fadeIn] = useState(settled);
   const isDragged = dragging?.kind === "pane" && dragging.paneId === pane.id;
+  const showTabs = useSettings((s) => s.showTabs);
 
   if (!rect) return null;
   return (
@@ -448,7 +455,7 @@ function PaneFrame({ pane, rect, size, hidden }: { pane: PaneNode; rect: Rect | 
       )}
       style={relRect(rect, size)}
     >
-      <PaneHeader pane={pane} />
+      {showTabs && <PaneHeader pane={pane} />}
       <div className="relative min-h-0 flex-1 overflow-hidden">
         {pane.tabs.length === 0 && (
           <KindPicker focused={focused} onPick={(kind) => void useGroups.getState().fillTab(group.id, pane.id, kind)} />

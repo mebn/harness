@@ -163,12 +163,7 @@ export function Composer({ session, visible, status, quick, bar, focusKey, onDia
   return (
     <div className={cn("w-full", !quick && "mx-auto max-w-3xl px-4 pb-4")}>
       {error && <p className="mb-2 px-2 text-xs text-destructive">{error}</p>}
-      {(!quick || status) && (
-        <div className="mb-1 flex min-h-6 items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1.5">{status}</div>
-          {!quick && <UsageIndicator session={session} />}
-        </div>
-      )}
+      {status && <div className="mb-1 flex min-w-0 items-center gap-1.5 empty:hidden">{status}</div>}
       <PermissionPrompt sessionId={session.id} />
       <TaskStrip sessionId={session.id} />
       {menuOpen && (
@@ -330,6 +325,11 @@ export function Composer({ session, visible, status, quick, bar, focusKey, onDia
           )}
         </div>
       </div>
+      {!quick && (
+        <div className="mt-1 flex min-h-6 items-center justify-end">
+          <UsageIndicator session={session} />
+        </div>
+      )}
     </div>
   );
 }

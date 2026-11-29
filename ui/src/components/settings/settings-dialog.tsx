@@ -8,11 +8,13 @@ import {
   MessageSquare,
   Minus,
   Monitor,
+  PanelTop,
   Moon,
   Palette,
   Plus,
   RotateCcw,
   Server,
+  Square,
   Sun,
   Type,
   type LucideIcon,
@@ -55,7 +57,17 @@ const CATEGORIES: Category[] = [
   { id: "appearance", label: "Appearance", icon: Palette, render: () => <Appearance /> },
   { id: "chat", label: "Chat", icon: MessageSquare, render: () => <ChatSettings /> },
   { id: "agents", label: "Agents & models", icon: Bot, render: () => <AgentsSettings /> },
-  { id: "windows", label: "Windows", icon: LayoutGrid, render: () => <SplitStrategyPicker /> },
+  {
+    id: "windows",
+    label: "Windows",
+    icon: LayoutGrid,
+    render: () => (
+      <>
+        <TabsSetting />
+        <SplitStrategyPicker />
+      </>
+    ),
+  },
   { id: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, render: () => <ShortcutsTable /> },
   { id: "server", label: "Server", icon: Server, render: () => <ServerInfo /> },
 ];
@@ -311,6 +323,26 @@ function previewLayout(strategy: SplitStrategy) {
     focused = placed.focus;
   }
   return computeLayout(root, { left: 0, top: 0, width: PREVIEW.width, height: PREVIEW.height }, PREVIEW.gap).panes;
+}
+
+const TAB_MODES: { id: "shown" | "hidden"; label: string; icon: LucideIcon }[] = [
+  { id: "shown", label: "Shown", icon: PanelTop },
+  { id: "hidden", label: "Hidden", icon: Square },
+];
+
+function TabsSetting() {
+  const show = useSettings((s) => s.showTabs);
+  const setShow = useSettings((s) => s.setShowTabs);
+  return (
+    <Section title="Tabs">
+      <Segmented value={show ? "shown" : "hidden"} options={TAB_MODES} onChange={(v) => setShow(v === "shown")} />
+      <p className="text-xs text-muted-foreground">
+        {show
+          ? "Each window has a header with its tabs; files and subagents open as tabs in the focused window."
+          : "Windows have no header and show one thing each; files, subagents and new tabs open in a window of their own."}
+      </p>
+    </Section>
+  );
 }
 
 function SplitStrategyPicker() {

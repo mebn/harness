@@ -70,8 +70,7 @@ export function ProjectSidebar() {
         <NavRow icon={Search} label="Search" shortcut="search" onClick={() => setSearchOpen(true)} />
       </nav>
 
-      <div className="mt-4 flex h-7 shrink-0 items-center gap-0.5 pr-2 pl-4">
-        <span className="flex-1 text-[11px] font-medium tracking-wide text-muted-foreground/80">Workspaces</span>
+      <div className="mt-4 flex h-7 shrink-0 items-center justify-end gap-0.5 pr-2 pl-4">
         <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover/sidebar:opacity-100 has-[[data-state=open]]:opacity-100">
           <SortMenu />
           <IconButton label="Add workspace" onClick={() => void addWorkspace()} className="size-6 [&_svg]:size-3.5">
@@ -81,7 +80,7 @@ export function ProjectSidebar() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div ref={reorder.listRef} onPointerDown={reorder.onPointerDown} className="relative flex flex-col gap-1 px-2 pt-0.5 pb-3">
+        <div ref={reorder.listRef} onPointerDown={reorder.onPointerDown} className="relative flex flex-col gap-3 px-2 pt-0.5 pb-3">
           {reorder.order.map((id) => {
             const item = byId.get(id);
             if (!item) return null;
@@ -90,7 +89,7 @@ export function ProjectSidebar() {
           {sorted.length > RECENT_LIMIT && (
             <button
               onClick={() => setShowAll((v) => !v)}
-              className="flex h-7 items-center rounded-md pl-[1.875rem] text-xs text-muted-foreground hover:text-sidebar-foreground"
+              className="flex h-7 items-center rounded-md pl-2 text-xs text-muted-foreground hover:text-sidebar-foreground"
             >
               {showAll ? "Show fewer" : `Show all ${sorted.length}`}
             </button>

@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ActivityIndicator } from "@/components/sidebar/activity-indicator";
 import { useAddWorkspace } from "@/components/sidebar/project-sidebar";
-import { WorkspaceIcon } from "@/components/sidebar/workspace-icon";
 import { useGroupTitle } from "@/components/workspace/tab-meta";
 import { useShortcutLabel } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
@@ -47,7 +46,6 @@ function WorkspaceMenu({ current, name }: { current: string; name: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(TRIGGER, "text-muted-foreground hover:text-foreground data-[state=open]:text-foreground")}>
-        <WorkspaceIcon projectId={current} className="shrink-0" />
         <span className="truncate">{name}</span>
         <ChevronDown className="size-3 shrink-0 opacity-60" />
       </DropdownMenuTrigger>
@@ -55,7 +53,6 @@ function WorkspaceMenu({ current, name }: { current: string; name: string }) {
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Workspaces</DropdownMenuLabel>
         {order.map(({ node, groups }) => (
           <DropdownMenuItem key={node.project.id} onSelect={() => open(node.project.id, groups)}>
-            <WorkspaceIcon projectId={node.project.id} className="shrink-0" />
             <span className="min-w-0 flex-1 truncate">{node.project.name}</span>
             {node.project.id === current && <Check />}
             {node.project.env === "wsl" && <span className="text-[10px] text-muted-foreground">WSL</span>}

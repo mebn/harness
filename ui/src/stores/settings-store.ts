@@ -5,6 +5,7 @@ import { storage } from "@/lib/storage";
 const SPLIT_KEY = "harness.splitStrategy";
 const FONT_KEY = "harness.fontSizes";
 const SEND_KEY = "harness.sendWhileRunning";
+const TABS_KEY = "harness.showTabs";
 
 /** What sending a message does while the agent is working: wait for the turn, or go in now. */
 export type SendMode = "queue" | "steer";
@@ -95,6 +96,9 @@ type SettingsState = {
   /** How a new window is placed in a group. */
   splitStrategy: SplitStrategy;
   setSplitStrategy: (s: SplitStrategy) => void;
+  /** Windows show a header with their tabs; when off, anything that would open a tab opens a window. */
+  showTabs: boolean;
+  setShowTabs: (show: boolean) => void;
   /** Text sizes changed from their defaults. */
   fontSizes: Partial<Record<ContentKind, number>>;
   setFontSize: (kind: ContentKind, size: number) => void;
@@ -125,6 +129,12 @@ export const useSettings = create<SettingsState>((set, get) => {
     setSplitStrategy: (splitStrategy) => {
       storage.set(SPLIT_KEY, splitStrategy);
       set({ splitStrategy });
+    },
+
+    showTabs: storage.get(TABS_KEY) !== "false",
+    setShowTabs: (showTabs) => {
+      storage.set(TABS_KEY, String(showTabs));
+      set({ showTabs });
     },
 
     fontSizes: loadFontSizes(),

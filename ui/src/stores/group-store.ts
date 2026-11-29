@@ -360,12 +360,21 @@ type GroupState = {
 };
 
 export const useGroups = create<GroupState>((set, get) => {
-  /** Adds a tab to the focused window; a placeholder tab showing there takes it in its place. */
+  /**
+   * Adds a tab to the focused window; a placeholder tab showing there takes it in its place.
+   * With tabs hidden it opens in a window of its own instead.
+   */
   const placeTab = (groupId: string, tab: Tab) => {
     const g = get().groups.find((x) => x.id === groupId);
     if (!g) return;
     const target = findPane(g.root, g.focused) ?? panesOf(g.root)[0];
     const placeholder = target.tabs.find((t) => t.id === target.active && t.kind === "new");
+    if (!tabsShown() && !placeholder) {
+      const placed = placeNew(g, [tab]);
+      if (!fits(groupId, placed.root)) return noRoom();
+      edit(groupId, (x) => ({ ...x, root: placed.root, focused: placed.focus, maximized: null }));
+      return;
+    }
     edit(groupId, (x) => ({
       ...x,
       root: updatePane(x.root, target.id, (p) => ({
@@ -377,6 +386,7 @@ export const useGroups = create<GroupState>((set, get) => {
       maximized: x.maximized && x.maximized !== target.id ? null : x.maximized,
     }));
   };
+  const tabsShown = () => useSettings.getState().showTabs;
   const edit = (groupId: string, fn: (g: Group) => Group) =>
     set({ groups: get().groups.map((g) => (g.id === groupId ? fixFocus(trackFocus(g, fn(g))) : g)) });
 
@@ -572,6 +582,18 @@ export const useGroups = create<GroupState>((set, get) => {
     addTab: async (groupId, paneId, kind) => {
       const g = get().groups.find((x) => x.id === groupId);
       if (!g) return;
+      if (!tabsShown()) {
+        // No tab strip to add to: a new window, split from this one.
+        const trial = placeNew(g, [{ id: "trial", kind: kind ?? "new" }], undefined, paneId);
+        if (!fits(groupId, trial.root)) return noRoom();
+        const tabs = [await createTab(kind, g.projectId, g.worktree)];
+        edit(groupId, (x) => {
+          const { root, focus } = placeNew(x, tabs, undefined, findPane(x.root, paneId) ? paneId : x.focused);
+          return { ...x, root, focused: focus, maximized: null };
+        });
+        bumpFocus();
+        return;
+      }
       const tab = await createTab(kind, g.projectId, g.worktree);
       edit(groupId, (x) => {
         // The window may have closed while a chat session was being created.
@@ -739,7 +761,12 @@ export const useGroups = create<GroupState>((set, get) => {
       const { panes } = computeLayout(g.root, { left: 0, top: 0, width, height }, GAP);
       const next = neighbor(panes, pane.id, dir);
       const side: Side = dir === "up" ? "top" : dir === "down" ? "bottom" : dir;
-      const target: DropTarget = next ? { kind: "center", paneId: next } : { kind: "edge", paneId: pane.id, side };
+      // Into the neighbor's tabs; with tabs hidden, beside it on the far side instead.
+      const target: DropTarget = !next
+        ? { kind: "edge", paneId: pane.id, side }
+        : tabsShown()
+          ? { kind: "center", paneId: next }
+          : { kind: "edge", paneId: next, side };
       get().drop(g.id, { kind: "tab", tabId: pane.active }, target, uid("pane"));
       bumpFocus();
     },
@@ -764,6 +791,7 @@ export const useGroups = create<GroupState>((set, get) => {
       let placed = placeNew(to, tabs, payload.kind === "pane" ? payload.paneId : uid("pane"));
       // A full group takes the move as tabs in its focused window instead of a new window.
       if (!fits(toId, placed.root)) {
+        if (!tabsShown()) return noRoom();
         const target = findPane(to.root, to.focused) ?? panesOf(to.root)[0];
         placed = {
           root: updatePane(to.root, target.id, (p) => ({ ...p, tabs: [...p.tabs, ...tabs], active: tabs[tabs.length - 1].id })),

@@ -196,6 +196,14 @@ function TopBar() {
         <PanelLeft />
       </IconButton>
       <Breadcrumb />
+      <IconButton
+        label={`New window (${shortcutLabel("newWindow")})`}
+        onClick={() => void useGroups.getState().openWindow()}
+        className="ml-auto"
+        style={noDragStyle}
+      >
+        <Plus />
+      </IconButton>
     </header>
   );
 }

@@ -23,7 +23,6 @@ import { ActivityIndicator, STATE_TEXT } from "./activity-indicator";
 import { HoverSwap } from "./hover-swap";
 import { GroupItem } from "./group-item";
 import { useLiveReorder } from "./use-live-reorder";
-import { WorkspaceIcon } from "./workspace-icon";
 
 /** Marks the slot a dragged tab or window would become a new group in. */
 const PLACEHOLDER = "\u0000new-group";
@@ -85,15 +84,8 @@ export function ProjectItem({
             setMenuOpen(true);
           }}
           title={project.path}
-          className="group flex h-8 cursor-default items-center gap-1.5 rounded-lg px-2 text-sidebar-foreground/90 transition-colors hover:bg-sidebar-accent/60"
+          className="group flex h-7 cursor-default items-center gap-1 rounded-lg px-2 text-muted-foreground/80 transition-colors hover:text-sidebar-foreground"
         >
-          {/* The workspace's icon turns into the fold chevron on hover. */}
-          <span className="relative flex size-4 shrink-0 items-center justify-center text-muted-foreground">
-            <WorkspaceIcon projectId={project.id} className="group-hover:invisible" />
-            <ChevronRight
-              className={cn("invisible absolute size-3.5 transition-transform group-hover:visible", project.expanded && "rotate-90")}
-            />
-          </span>
           {editing ? (
             <InlineEdit
               value={project.name}
@@ -104,8 +96,18 @@ export function ProjectItem({
               onCancel={() => setEditing(false)}
             />
           ) : (
-            <span className={cn("min-w-0 flex-1 truncate text-[13px] font-medium", !project.expanded && STATE_TEXT[state])}>
-              {project.name}
+            <span className="flex min-w-0 flex-1 items-center gap-0.5">
+              <span className={cn("truncate text-[11px] font-medium tracking-wide", !project.expanded && STATE_TEXT[state])}>
+                {project.name}
+              </span>
+              {/* A section title: the fold chevron shows on hover, pointing right when folded. */}
+              <ChevronRight
+                className={cn(
+                  "size-3 shrink-0 opacity-0 transition-[opacity,transform] group-hover:opacity-100",
+                  project.expanded && "rotate-90",
+                  !project.expanded && "opacity-100",
+                )}
+              />
             </span>
           )}
           {/* Expanded, each group shows its own activity; folded, the header carries it. */}
@@ -163,7 +165,7 @@ export function ProjectItem({
             ref={reorder.listRef}
             onPointerDown={reorder.onPointerDown}
             data-group-list={project.id}
-            className="relative flex flex-col gap-0.5 pt-0.5 pb-1 pl-[1.375rem]"
+            className="relative flex flex-col gap-0.5 pt-0.5 pb-1"
           >
             {rows.map((id) =>
               id === PLACEHOLDER ? (
@@ -184,7 +186,7 @@ export function ProjectItem({
         </CollapsibleContent>
         {/* Folded: the new group shows under the header. */}
         {dropAt !== null && !project.expanded && (
-          <div className="pt-0.5 pb-1 pl-[1.375rem]">
+          <div className="pt-0.5 pb-1">
             <NewGroupSlot />
           </div>
         )}
