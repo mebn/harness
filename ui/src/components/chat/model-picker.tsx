@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, FilePen, Gauge, ListTodo, Search, ShieldCheck, ShieldOff, ShieldQuestion, Star, Zap } from "lucide-react";
+import { Check, FilePen, ListTodo, ShieldCheck, ShieldOff, ShieldQuestion, Star, Zap } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { AccountBadge, ClaudeLogo, OpenAILogo, ProviderLogo, accountLabel } from "@/components/common/provider-logo";
 import {
@@ -122,7 +122,8 @@ function FooterMenu({
   );
 }
 
-function RailButton({
+/** A provider (or favorites) tab at the top of the picker. */
+function SourceTab({
   title,
   active,
   disabled,
@@ -142,8 +143,8 @@ function RailButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent/60 hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent",
-        active && "bg-accent text-foreground hover:bg-accent",
+        "flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-60 outline-none hover:bg-accent/60 hover:opacity-100 disabled:opacity-25 disabled:hover:bg-transparent",
+        active && "bg-accent opacity-100 hover:bg-accent",
       )}
     >
       {children}
@@ -165,25 +166,17 @@ function fastOffText(s: Session): string | undefined {
   return `Fast mode is off${reason ? `: ${reason}` : ""}. Turns run at standard speed.`;
 }
 
-const SPEEDS: MenuOption[] = [
-  { id: "standard", label: "Standard", icon: <Gauge className="size-3.5" /> },
-  { id: "fast", label: "Fast", icon: <Zap className="size-3.5" /> },
-];
-
 /**
- * Model, provider and reasoning effort in one popover: providers on the left (a CLI's
- * accounts numbered on their icons), models in the middle, effort on the right, and speed and
- * permissions in the footer.
+ * Model, provider and reasoning effort in one compact popover: the providers on top (a CLI's accounts numbered on their icons), the models, then effort, speed and
+ * permissions below one line.
  */
 export function ModelPicker({ providers, provider, session, onChange, lockProvider }: Props) {
   const { model, effort } = session;
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState(provider.id);
-  const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [favorites, setFavorites] = useState(loadFavorites);
   const reloadProviders = useApp((s) => s.reloadProviders);
-  const search = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
 
   const currentModel = provider.models?.find((m) => m.id === model);
@@ -195,25 +188,20 @@ export function ModelPicker({ providers, provider, session, onChange, lockProvid
   useEffect(() => {
     if (!open) return;
     setTab(provider.id);
-    setQuery("");
     void reloadProviders();
   }, [open, provider.id, reloadProviders]);
 
   const entries = useMemo<Entry[]>(() => {
     const all = providers.flatMap((p) => (p.models ?? []).map((m) => ({ provider: p, model: m })));
-    const q = query.trim().toLowerCase();
     let shown: Entry[];
-    if (q) {
-      // Search spans every provider.
-      shown = all.filter((e) => `${modelName(e)} ${e.model.id} ${providerTitle(e.provider)}`.toLowerCase().includes(q));
-    } else if (tab === FAVORITES) {
+    if (tab === FAVORITES) {
       shown = favorites.map((k) => all.find((e) => favKey(e) === k)).filter((e): e is Entry => !!e);
     } else {
       shown = all.filter((e) => e.provider.id === tab);
     }
     if (lockProvider) shown = shown.filter((e) => e.provider.id === provider.id);
     return shown;
-  }, [providers, query, tab, favorites, lockProvider, provider.id]);
+  }, [providers, tab, favorites, lockProvider, provider.id]);
 
   useEffect(() => {
     setActive(
@@ -247,8 +235,7 @@ export function ModelPicker({ providers, provider, session, onChange, lockProvid
 
   const selectTab = (id: string) => {
     setTab(id);
-    setQuery("");
-    search.current?.focus();
+    list.current?.focus();
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -308,155 +295,137 @@ export function ModelPicker({ providers, provider, session, onChange, lockProvid
           collisionPadding={8}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
-            search.current?.focus();
+            list.current?.focus();
           }}
           onKeyDown={onKeyDown}
-          className="z-50 flex w-[min(38rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg outline-none data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+          className="z-50 flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-lg outline-none data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
         >
-          {/* The three columns' headers share one height so their lines meet, and rail buttons
-              and list rows share one height so they line up below. */}
-          <div className="flex h-72 min-h-0">
-            {/* Providers */}
-            <div className="flex w-12 shrink-0 flex-col border-r">
-              <div className="flex h-10 shrink-0 items-center justify-center border-b">
-                <RailButton title="Favorites" active={tab === FAVORITES && !query} onClick={() => selectTab(FAVORITES)}>
-                  <Star className="size-[18px] fill-yellow-400 text-yellow-400" />
-                </RailButton>
-              </div>
-              <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto p-1 [scrollbar-width:none]">
-                {providers.map((p) => {
-                  const disabled = lockProvider && p.id !== provider.id;
-                  const on = tab === p.id && !query;
-                  return (
-                    <RailButton
-                      key={p.id}
-                      title={disabled ? `${providerTitle(p)} (can't switch while running)` : providerTitle(p)}
-                      disabled={disabled}
-                      active={on}
-                      onClick={() => selectTab(p.id)}
-                    >
-                      <AccountBadge no={p.accountNo} ringClassName={on ? "ring-accent" : "ring-popover"}>
-                        <ProviderLogo id={p.tool} className="size-5" />
-                      </AccountBadge>
-                    </RailButton>
-                  );
-                })}
-              </div>
-            </div>
+          {/* The model sources, with the open one's name */}
+          <div className="flex shrink-0 items-center gap-0.5 px-1.5 pt-1.5 pb-1">
+            <SourceTab title="Favorites" active={tab === FAVORITES} onClick={() => selectTab(FAVORITES)}>
+              <Star className="size-3.5 fill-yellow-400 text-yellow-400" />
+            </SourceTab>
+            {providers.map((p) => {
+              const disabled = lockProvider && p.id !== provider.id;
+              const on = tab === p.id;
+              return (
+                <SourceTab
+                  key={p.id}
+                  title={disabled ? `${providerTitle(p)} (can't switch while running)` : providerTitle(p)}
+                  disabled={disabled}
+                  active={on}
+                  onClick={() => selectTab(p.id)}
+                >
+                  <AccountBadge no={p.accountNo} ringClassName={on ? "ring-accent" : "ring-popover"}>
+                    <ProviderLogo id={p.tool} className="size-4" />
+                  </AccountBadge>
+                </SourceTab>
+              );
+            })}
+            <span className="ml-auto min-w-0 truncate pr-1.5 pl-2 text-[11px] text-muted-foreground">
+              {tab === FAVORITES ? "Favorites" : tabProvider && providerTitle(tabProvider)}
+            </span>
+          </div>
 
-            {/* Models */}
-            <div className="flex min-w-0 flex-1 flex-col border-r">
-              <div className="flex h-10 shrink-0 items-center gap-2 border-b px-3">
-                <Search className="size-3.5 shrink-0 text-muted-foreground" />
-                <input
-                  ref={search}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search models…"
-                  className="h-6 min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
-                />
-                {!query && (
-                  <span className="max-w-[60%] shrink-0 truncate text-[11px] text-muted-foreground/70">
-                    {tab === FAVORITES ? "Favorites" : tabProvider && providerTitle(tabProvider)}
-                  </span>
-                )}
+          {/* Models */}
+          <div ref={list} tabIndex={-1} className="max-h-64 min-h-0 overflow-y-auto px-1 pb-1 outline-none">
+            {entries.length === 0 && (
+              <div className="px-2 py-5 text-center text-xs text-muted-foreground">
+                {tab === FAVORITES ? "Star a model to keep it here" : "No models"}
               </div>
-              <div ref={list} className="flex-1 overflow-y-auto p-1">
-                {entries.length === 0 && (
-                  <div className="px-2 py-6 text-center text-xs text-muted-foreground">
-                    {tab === FAVORITES && !query ? "Star a model to keep it here" : "No models found"}
-                  </div>
-                )}
-                {entries.map((e, i) => {
-                  const selected = e.provider.id === provider.id && e.model.id === model;
-                  const fav = favorites.includes(favKey(e));
-                  // Favorites and search mix providers: say whose each model is.
-                  const mixed = !!query || tab === FAVORITES;
-                  return (
-                    <div
-                      key={favKey(e)}
-                      data-index={i}
-                      role="option"
-                      aria-selected={selected}
-                      onMouseMove={() => setActive(i)}
-                      onClick={() => pick(e)}
-                      className={cn(
-                        "group flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-xs",
-                        i === active && "bg-accent",
-                      )}
-                    >
-                      <AccountBadge no={mixed ? e.provider.accountNo : 0} ringClassName={i === active ? "ring-accent" : "ring-popover"}>
-                        <ModelIcon tool={e.provider.tool} modelId={e.model.id} className="size-4 shrink-0" />
-                      </AccountBadge>
-                      <span className="shrink-0">{modelName(e)}</span>
-                      {mixed && (
-                        <span className="min-w-0 truncate text-muted-foreground" title={providerTitle(e.provider)}>
-                          {providerTitle(e.provider)}
-                        </span>
-                      )}
-                      {selected && <Check className="size-3.5 shrink-0 text-muted-foreground" />}
-                      <div className="flex-1" />
-                      <button
-                        type="button"
-                        title={fav ? "Remove from favorites" : "Add to favorites"}
-                        onClick={(ev) => {
-                          ev.stopPropagation();
-                          toggleFavorite(e);
-                        }}
-                        className={cn(
-                          "flex size-5 shrink-0 items-center justify-center rounded",
-                          fav
-                            ? "text-yellow-400 hover:text-yellow-500"
-                            : "text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground",
-                        )}
-                      >
-                        <Star className={cn("size-3.5", fav && "fill-current")} />
-                      </button>
-                      {i < 9 && <Kbd>{isMac ? `⌘${i + 1}` : `Ctrl ${i + 1}`}</Kbd>}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+            )}
+            {entries.map((e, i) => {
+              const selected = e.provider.id === provider.id && e.model.id === model;
+              const fav = favorites.includes(favKey(e));
+              // Favorites mix providers: say whose each model is.
+              const mixed = tab === FAVORITES;
+              const hot = i === active;
+              return (
+                <div
+                  key={favKey(e)}
+                  data-index={i}
+                  role="option"
+                  aria-selected={selected}
+                  onMouseMove={() => setActive(i)}
+                  onClick={() => pick(e)}
+                  className={cn("group flex h-7 cursor-default items-center gap-2 rounded-md px-2 text-xs", hot && "bg-accent")}
+                >
+                  <AccountBadge no={mixed ? e.provider.accountNo : 0} ringClassName={hot ? "ring-accent" : "ring-popover"}>
+                    <ModelIcon tool={e.provider.tool} modelId={e.model.id} className="size-3.5 shrink-0" />
+                  </AccountBadge>
+                  <span className={cn("shrink-0", selected && "font-medium")}>{modelName(e)}</span>
+                  {mixed && (
+                    <span className="min-w-0 truncate text-muted-foreground" title={providerTitle(e.provider)}>
+                      {e.provider.name}
+                    </span>
+                  )}
+                  <div className="flex-1" />
+                  {hot && i < 9 && <Kbd>{isMac ? `⌘${i + 1}` : `Ctrl ${i + 1}`}</Kbd>}
+                  <button
+                    type="button"
+                    title={fav ? "Remove from favorites" : "Add to favorites"}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      toggleFavorite(e);
+                    }}
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center rounded",
+                      fav
+                        ? "text-yellow-400 hover:text-yellow-500"
+                        : "text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground",
+                    )}
+                  >
+                    <Star className={cn("size-3", fav && "fill-current")} />
+                  </button>
+                  <Check className={cn("size-3.5 shrink-0", !selected && "invisible")} />
+                </div>
+              );
+            })}
+          </div>
 
-            {/* Reasoning effort */}
-            <div className="flex w-40 shrink-0 flex-col">
-              <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b px-3 text-xs">
-                <span className="text-muted-foreground">Reasoning</span>
-                <span className="truncate text-[11px] text-muted-foreground/70">{currentModel?.label}</span>
-              </div>
-              <div className="flex-1 overflow-y-auto p-1">
+          {/* Effort, speed and permissions: one line above them, none between. */}
+          <div className="flex flex-col gap-1 border-t p-1.5">
+            {(provider.efforts ?? []).length > 0 && (
+              <div className="flex min-w-0 rounded-md bg-muted/60 p-0.5" title="Reasoning effort">
                 {(provider.efforts ?? []).map((o) => (
                   <button
                     key={o.id}
                     type="button"
+                    title={o.label}
                     onClick={() => onChange({ effort: o.id })}
-                    className="flex h-8 w-full items-center justify-between rounded-md px-2 text-left text-xs outline-none hover:bg-accent"
+                    className={cn(
+                      "h-6 min-w-0 flex-1 truncate rounded px-1.5 text-[11px] text-muted-foreground outline-none hover:text-foreground",
+                      o.id === effort && "bg-background text-foreground shadow-xs",
+                    )}
                   >
                     {o.label}
-                    {o.id === effort && <Check className="size-3.5" />}
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
-
-          {fastOff && <div className="border-t px-3 py-1.5 text-[11px] text-amber-600 dark:text-amber-400">{fastOff}</div>}
-
-          {/* Speed and permissions */}
-          <div className="flex h-10 shrink-0 items-center gap-1 border-t px-1.5">
-            {provider.fast && (
-              <FooterMenu
-                label="Speed"
-                align="start"
-                value={session.fast ? "fast" : "standard"}
-                onChange={(v) => onChange({ fast: v === "fast" })}
-                options={SPEEDS}
-              />
             )}
-            <div className="flex-1" />
-            {modes.length > 0 && (
-              <FooterMenu label="Permissions" align="end" value={session.mode} onChange={(mode) => onChange({ mode })} options={modes} />
+            {fastOff && <p className="px-1.5 text-[11px] text-amber-600 dark:text-amber-400">{fastOff}</p>}
+            {(provider.fast || modes.length > 0) && (
+              <div className="flex items-center gap-1">
+                {provider.fast && (
+                  <button
+                    type="button"
+                    aria-pressed={session.fast}
+                    title={session.fast ? "Fast mode on" : "Fast mode off"}
+                    onClick={() => onChange({ fast: !session.fast })}
+                    className={cn(
+                      "flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground outline-none hover:bg-accent hover:text-foreground",
+                      session.fast && "text-foreground",
+                    )}
+                  >
+                    <Zap className={cn("size-3.5", session.fast && "fill-current")} />
+                    Fast
+                  </button>
+                )}
+                <div className="flex-1" />
+                {modes.length > 0 && (
+                  <FooterMenu label="Permissions" align="end" value={session.mode} onChange={(mode) => onChange({ mode })} options={modes} />
+                )}
+              </div>
             )}
           </div>
         </PopoverPrimitive.Content>

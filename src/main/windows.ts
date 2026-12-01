@@ -1,6 +1,6 @@
 // The main window and the quick chat.
 import path from "node:path";
-import { BrowserWindow, screen } from "electron";
+import { app, BrowserWindow, screen, shell } from "electron";
 import { AppOrigin } from "./protocol";
 import { emit, onEvent } from "./ipc";
 import { bringToFront } from "./foreground";
@@ -18,7 +18,6 @@ const webPreferences: Electron.WebPreferences = {
   contextIsolation: true,
   nodeIntegration: false,
   sandbox: false,
-  // The browser panel embeds sites in iframes.
   webviewTag: false,
 };
 
@@ -37,10 +36,13 @@ function newMainWindow(): BrowserWindow {
     show: false,
     // The app draws its own title bar; macOS keeps native traffic lights.
     frame: mac,
-    titleBarStyle: mac ? "hiddenInset" : undefined,
+    titleBarStyle: mac ? "hidden" : undefined,
+    // Centred on the UI's 52px title bar (MAC_TITLE_BAR_HEIGHT); the buttons are 14px tall.
+    trafficLightPosition: mac ? { x: 20, y: 19 } : undefined,
     // Solid, matching the light theme's backdrop until the page paints its own.
     backgroundColor: "#eeeeee",
-    webPreferences,
+    // The browser panel shows sites in <webview>s (see guardWebviews).
+    webPreferences: { ...webPreferences, webviewTag: true },
   });
   win.once("ready-to-show", () => win.show());
   win.on("closed", () => {
@@ -200,7 +202,29 @@ function snapToCenter(win: BrowserWindow) {
 /** Links that would open a new window go to the system browser instead. */
 function openLinksOutside(win: BrowserWindow) {
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) void import("electron").then(({ shell }) => shell.openExternal(url));
+    if (/^https?:/i.test(url)) void shell.openExternal(url);
     return { action: "deny" };
+  });
+}
+
+/**
+ * The browser panel's <webview>s show web pages only, with none of the app's powers: no
+ * preload, no Node, sandboxed. Links that open a new window load in the same view.
+ */
+export function guardWebviews() {
+  app.on("web-contents-created", (_e, contents) => {
+    contents.on("will-attach-webview", (event, prefs, params) => {
+      delete prefs.preload;
+      prefs.nodeIntegration = false;
+      prefs.nodeIntegrationInSubFrames = false;
+      prefs.contextIsolation = true;
+      prefs.sandbox = true;
+      if (!/^https?:/i.test(params.src)) event.preventDefault();
+    });
+    if (contents.getType() !== "webview") return;
+    contents.setWindowOpenHandler(({ url }) => {
+      if (/^https?:/i.test(url)) void contents.loadURL(url);
+      return { action: "deny" };
+    });
   });
 }

@@ -23,6 +23,9 @@ export function useCustomTitleBar() {
  */
 export const MAC_TITLE_BAR_HEIGHT = 52;
 
+/** Room left of the header's buttons for the traffic lights (which end ~81px in), with a gap. */
+export const MAC_TRAFFIC_LIGHTS_WIDTH = 88;
+
 /** True on macOS, where the traffic lights sit over the top-left corner. */
 export function useMacTitleBar() {
   return useIsMac();

@@ -157,14 +157,6 @@ export function ProjectItem({
             {reorder.order.map((id) =>
               byId.has(id) ? <GroupItem key={id} group={byId.get(id)!} dragging={reorder.dragId === id} /> : null,
             )}
-            {groups.length === 0 && (
-              <button
-                onClick={() => void newGroup(project.id)}
-                className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-              >
-                <Plus className="size-3.5" /> New group
-              </button>
-            )}
           </div>
         </CollapsibleContent>
       </Collapsible>

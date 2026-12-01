@@ -38,7 +38,9 @@ export function GroupItem({ group, dragging }: Props) {
     if (renamingGroup === group.id) setRenamingGroup(null);
   };
 
-  const active = useGroups((s) => s.activeId === group.id);
+  // A full-window view (issues, boards…) covers the session, so none shows as current.
+  const covered = useLayout((s) => s.forgeView !== null);
+  const active = useGroups((s) => s.activeId === group.id) && !covered;
   const reveal = useGroups((s) => s.reveal);
   const renameGroup = useGroups((s) => s.renameGroup);
   const renameSession = useApp((s) => s.renameSession);

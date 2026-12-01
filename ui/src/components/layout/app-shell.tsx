@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FolderPlus, PanelLeft, PanelRight, Plus } from "lucide-react";
 import { IconButton } from "@/components/common/icon-button";
 import { ProjectSidebar } from "@/components/sidebar/project-sidebar";
@@ -23,6 +23,7 @@ import {
   useCustomTitleBar,
   useMacTitleBar,
   MAC_TITLE_BAR_HEIGHT,
+  MAC_TRAFFIC_LIGHTS_WIDTH,
 } from "./window-controls";
 
 const WIDTH_KEY = "harness.sidebarWidth";
@@ -74,9 +75,65 @@ function useSidebar() {
   return { open, width, dragging, onPointerDown };
 }
 
+type Peek = { shown: boolean; show: () => void; hide: () => void };
+
+/** Whether the closed sidebar is peeking out, floating, after the pointer reached the window's left edge. */
+function usePeek(open: boolean): Peek {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (open) setShown(false);
+  }, [open]);
+  return useMemo(() => ({ shown, show: () => setShown(true), hide: () => setShown(false) }), [shown]);
+}
+
+/**
+ * The sidebar over the content while it's closed: it slides in when the pointer reaches the
+ * window's left edge and out once the pointer moves away (not while one of its menus is open).
+ */
+function FloatingSidebar({ width, peek }: { width: number; peek: Peek }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const isMac = useMacTitleBar();
+
+  useEffect(() => {
+    if (!peek.shown) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const move = (e: PointerEvent) => {
+      const rect = ref.current?.getBoundingClientRect();
+      const inside = rect && e.clientX <= rect.right + 16;
+      const menuOpen = !!document.querySelector("[role=menu], [role=dialog]");
+      if (inside || menuOpen) {
+        clearTimeout(timer);
+        timer = undefined;
+      } else if (!timer) {
+        timer = setTimeout(peek.hide, 250);
+      }
+    };
+    document.addEventListener("pointermove", move);
+    return () => {
+      document.removeEventListener("pointermove", move);
+      clearTimeout(timer);
+    };
+  }, [peek.shown, peek.hide]);
+
+  return (
+    <div
+      ref={ref}
+      inert={!peek.shown}
+      className={cn(
+        "app-backdrop fixed bottom-2 left-2 z-40 overflow-hidden rounded-xl border shadow-xl transition-[translate,opacity] duration-200 ease-[cubic-bezier(0.2,0,0,1)]",
+        !peek.shown && "pointer-events-none -translate-x-[calc(100%+1rem)] opacity-0",
+      )}
+      style={{ width, top: isMac ? MAC_TITLE_BAR_HEIGHT : 44 }}
+    >
+      <ProjectSidebar floating />
+    </div>
+  );
+}
+
 /** Workspaces and groups on the left; the active group's chat in the middle and its panel on the right. */
 export function AppShell() {
   const sidebar = useSidebar();
+  const peek = usePeek(sidebar.open);
 
   // Keep group layouts in step with the backend's projects and sessions.
   const tree = useApp((s) => s.tree);
@@ -97,9 +154,11 @@ export function AppShell() {
       </div>
       <div
         onPointerDown={sidebar.onPointerDown}
+        onPointerEnter={() => !sidebar.open && peek.show()}
         className="relative z-10 -mx-1 h-full w-2 shrink-0 cursor-col-resize"
         style={noDragStyle}
       />
+      {!sidebar.open && <FloatingSidebar width={sidebar.width} peek={peek} />}
       <div className="flex h-full min-w-[320px] flex-1 flex-col border-l border-(--pane-border)">
         <TopBar />
         {/* 1px taller than the window, so the cards' bottom border falls off its edge. */}
@@ -211,7 +270,7 @@ function TopBar() {
       style={{
         ...dragStyle,
         height: isMac ? MAC_TITLE_BAR_HEIGHT : undefined,
-        paddingLeft: isMac && !sidebarOpen ? 80 : undefined,
+        paddingLeft: isMac && !sidebarOpen ? MAC_TRAFFIC_LIGHTS_WIDTH : undefined,
         paddingRight: customControls ? WINDOW_CONTROLS_WIDTH : undefined,
       }}
     >

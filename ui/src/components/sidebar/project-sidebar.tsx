@@ -33,7 +33,8 @@ export function useAddWorkspace() {
   };
 }
 
-export function ProjectSidebar() {
+/** floating: shown over the content while the sidebar is closed, below the title bar. */
+export function ProjectSidebar({ floating = false }: { floating?: boolean }) {
   const addWorkspace = useAddWorkspace();
   const isMac = useMacTitleBar();
   const setSearchOpen = useLayout((s) => s.setSearchOpen);
@@ -41,7 +42,9 @@ export function ProjectSidebar() {
   const forgeView = useLayout((s) => s.forgeView);
   const setForgeView = useLayout((s) => s.setForgeView);
   const [showAll, setShowAll] = useState(false);
-  const sorted = useSidebarOrder();
+  const order = useSidebarOrder();
+  // A workspace with no open sessions isn't listed (the workspace picker still has it).
+  const sorted = order.filter((x) => x.groups.length > 0);
   const visible = showAll ? sorted : sorted.slice(0, RECENT_LIMIT);
   const byId = new Map(visible.map((x) => [x.node.project.id, x]));
 
@@ -58,7 +61,7 @@ export function ProjectSidebar() {
 
   const newGroupHere = () => {
     const { groups, activeId, newGroup } = useGroups.getState();
-    const projectId = groups.find((g) => g.id === activeId)?.projectId ?? sorted[0]?.node.project.id;
+    const projectId = groups.find((g) => g.id === activeId)?.projectId ?? order[0]?.node.project.id;
     if (projectId) void newGroup(projectId);
     else void addWorkspace();
   };
@@ -66,7 +69,7 @@ export function ProjectSidebar() {
   return (
     <aside className="group/sidebar flex h-full flex-col text-sidebar-foreground">
       {/* On macOS the traffic lights sit here; the strip doubles as the window's drag region. */}
-      {isMac && <div className="h-11 shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT, paddingLeft: 80 }} onDoubleClick={onTitleBarDoubleClick} />}
+      {isMac && !floating && <div className="h-11 shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT, paddingLeft: 80 }} onDoubleClick={onTitleBarDoubleClick} />}
 
       <nav className="flex shrink-0 flex-col gap-px px-2 pt-2">
         <NavRow icon={Plus} label="New" shortcut="newGroup" onClick={newGroupHere} />
@@ -83,17 +86,8 @@ export function ProjectSidebar() {
         ))}
       </nav>
 
-      <div className="mt-4 flex h-7 shrink-0 items-center justify-end gap-0.5 pr-2 pl-4">
-        <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover/sidebar:opacity-100 has-[[data-state=open]]:opacity-100">
-          <SortMenu />
-          <IconButton label="Add workspace" onClick={() => void addWorkspace()} className="size-6 [&_svg]:size-3.5">
-            <FolderPlus />
-          </IconButton>
-        </div>
-      </div>
-
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div ref={reorder.listRef} onPointerDown={reorder.onPointerDown} className="relative flex flex-col gap-3 px-2 pt-0.5 pb-3">
+        <div ref={reorder.listRef} onPointerDown={reorder.onPointerDown} className="relative flex flex-col gap-3 px-2 pt-3 pb-3">
           {reorder.order.map((id) => {
             const item = byId.get(id);
             if (!item) return null;
@@ -107,7 +101,7 @@ export function ProjectSidebar() {
               {showAll ? "Show fewer" : `Show all ${sorted.length}`}
             </button>
           )}
-          {sorted.length === 0 && (
+          {order.length === 0 && (
             <button
               onClick={() => void addWorkspace()}
               className="flex h-16 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-sidebar-border text-xs text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -120,6 +114,10 @@ export function ProjectSidebar() {
       </div>
 
       <footer className="flex h-11 shrink-0 items-center gap-1 border-t border-sidebar-border px-2">
+        <SortMenu />
+        <IconButton label="Add workspace" onClick={() => void addWorkspace()}>
+          <FolderPlus />
+        </IconButton>
         <div className="flex-1" />
         <IconButton label={`Settings (${useShortcutLabel("settings")})`} onClick={() => setSettingsOpen(true)}>
           <Settings />
@@ -176,9 +174,9 @@ function SortMenu() {
         <TooltipTrigger asChild>
           <DropdownMenuTrigger
             aria-label="Sort"
-            className="flex size-6 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent"
+            className="flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-sidebar-accent hover:text-foreground data-[state=open]:bg-sidebar-accent"
           >
-            <ArrowDownUp className="size-3.5" />
+            <ArrowDownUp className="size-4" />
           </DropdownMenuTrigger>
         </TooltipTrigger>
         <TooltipContent side="bottom">Sort: {SORT_LABELS[mode]}</TooltipContent>

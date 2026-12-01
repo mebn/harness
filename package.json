@@ -10,7 +10,8 @@
     "build": "npm run typecheck && electron-vite build",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p ui/tsconfig.json",
     "start": "electron-vite preview",
-    "dist": "npm run build && electron-builder"
+    "dist": "npm run build && electron-builder",
+    "postinstall": "node -e \"for (const a of ['darwin-arm64', 'darwin-x64']) try { require('fs').chmodSync('node_modules/node-pty/prebuilds/' + a + '/spawn-helper', 0o755) } catch {}\""
   },
   "dependencies": {
     "koffi": "^3.4.0",

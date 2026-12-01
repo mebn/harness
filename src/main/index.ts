@@ -20,7 +20,7 @@ import { TerminalService } from "./services/terminal";
 import { UsageService } from "./services/usage";
 import { defaultPath, Store } from "./store/store";
 import { setupTray } from "./tray";
-import { quickWindow, showMain } from "./windows";
+import { guardWebviews, quickWindow, showMain } from "./windows";
 
 const dir = dataDir();
 
@@ -28,6 +28,8 @@ const dir = dataDir();
 // ($HARNESS_DB for dev and tests) is its own instance, with its own single-instance lock.
 app.setPath("userData", path.join(dir, "electron"));
 registerScheme();
+// Scroll areas inside the page (the chat, lists) rubber-band at their ends like the page does.
+app.commandLine.appendSwitch("enable-features", "OverscrollEffectOnNonRootScrollers");
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -37,6 +39,7 @@ if (!app.requestSingleInstanceLock()) {
   // Closing the windows leaves Harness running in the tray, so sessions and the quick chat's
   // hotkey keep working. Quit from there.
   app.on("window-all-closed", () => {});
+  guardWebviews();
   void app.whenReady().then(start);
 }
 
