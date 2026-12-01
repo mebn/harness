@@ -55,14 +55,14 @@
   --accent: oklch(0.27 0 0);
   --accent-foreground: oklch(0.95 0 0);
   --destructive: oklch(0.65 0.2 25);
-  --border: oklch(1 0 0 / 8%);
+  --border: oklch(1 0 0 / 6%);
   --input: oklch(1 0 0 / 12%);
   --ring: oklch(0.5 0 0);
   --sidebar: oklch(0 0 0);
   --sidebar-foreground: oklch(0.9 0 0);
   --sidebar-accent: oklch(1 0 0 / 7%);
   --sidebar-accent-foreground: oklch(0.95 0 0);
-  --sidebar-border: oklch(1 0 0 / 7%);
+  --sidebar-border: oklch(1 0 0 / 6%);
 
   /* True black throughout: the sidebar, title bar and windows are one surface, set apart by
      borders only. */
@@ -70,7 +70,7 @@
   --titlebar: oklch(0 0 0);
   --pane: oklch(0 0 0);
   --pane-focused: oklch(0 0 0);
-  --pane-border: oklch(1 0 0 / 12%);
+  --pane-border: oklch(1 0 0 / 7%);
 }
 
 @theme inline {
@@ -140,7 +140,7 @@
  * A card (the chat, the panel), on the backdrop like the sidebar and title bar, in the brighter
  * pane-card-focused shade. Cards sit edge to edge, so each draws only its right and bottom
  * border and the line beside the sidebar is the left: every seam is one line. The title bar's
- * own line sits above them, and the bottom border is pushed off the window's edge.
+ * own line sits above them, and the bottom and rightmost borders are pushed off the window's edges.
  */
 .pane-card {
   border-color: var(--pane-border);

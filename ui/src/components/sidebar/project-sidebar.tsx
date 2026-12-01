@@ -33,8 +33,7 @@ export function useAddWorkspace() {
   };
 }
 
-/** floating: shown over the content while the sidebar is closed, below the title bar. */
-export function ProjectSidebar({ floating = false }: { floating?: boolean }) {
+export function ProjectSidebar() {
   const addWorkspace = useAddWorkspace();
   const isMac = useMacTitleBar();
   const setSearchOpen = useLayout((s) => s.setSearchOpen);
@@ -69,7 +68,7 @@ export function ProjectSidebar({ floating = false }: { floating?: boolean }) {
   return (
     <aside className="group/sidebar flex h-full flex-col text-sidebar-foreground">
       {/* On macOS the traffic lights sit here; the strip doubles as the window's drag region. */}
-      {isMac && !floating && <div className="h-11 shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT, paddingLeft: 80 }} onDoubleClick={onTitleBarDoubleClick} />}
+      {isMac && <div className="h-11 shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT, paddingLeft: 80 }} onDoubleClick={onTitleBarDoubleClick} />}
 
       <nav className="flex shrink-0 flex-col gap-px px-2 pt-2">
         <NavRow icon={Plus} label="New" shortcut="newGroup" onClick={newGroupHere} />
@@ -113,7 +112,7 @@ export function ProjectSidebar({ floating = false }: { floating?: boolean }) {
         </div>
       </div>
 
-      <footer className="flex h-11 shrink-0 items-center gap-1 border-t border-sidebar-border px-2">
+      <footer className="flex h-11 shrink-0 items-center gap-1 px-2">
         <SortMenu />
         <IconButton label="Add workspace" onClick={() => void addWorkspace()}>
           <FolderPlus />
