@@ -103,7 +103,7 @@ export function ProjectItem({
             <span className="rounded border border-sidebar-border px-1 text-[10px] leading-4 font-medium text-muted-foreground">WSL</span>
           )}
 
-          <HoverSwap idle={timeAgo(projectLastUsed(node), now)}>
+          <HoverSwap idle={project.expanded ? "" : timeAgo(projectLastUsed(node), now)}>
             <button
               aria-label="New group"
               title={`New group (${shortcutLabel("newGroup")})`}

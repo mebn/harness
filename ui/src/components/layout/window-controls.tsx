@@ -17,14 +17,13 @@ export function useCustomTitleBar() {
 }
 
 /**
- * The title bar's height on macOS, in px (not rem, so text size doesn't move it): the height
- * of the native toolbar the window has (titleBarStyle "hiddenInset"), whose middle the traffic
- * lights sit on.
+ * The title bar's height on macOS, in px (not rem, so text size doesn't move it). The traffic
+ * lights are placed on its middle (`trafficLightPosition` in src/main/windows.ts).
  */
-export const MAC_TITLE_BAR_HEIGHT = 52;
+export const MAC_TITLE_BAR_HEIGHT = 40;
 
-/** Room left of the header's buttons for the traffic lights (which end ~81px in), with a gap. */
-export const MAC_TRAFFIC_LIGHTS_WIDTH = 88;
+/** Room left of the header's buttons for the traffic lights (which end ~66px in), with a gap. */
+export const MAC_TRAFFIC_LIGHTS_WIDTH = 74;
 
 /** True on macOS, where the traffic lights sit over the top-left corner. */
 export function useMacTitleBar() {
@@ -43,7 +42,7 @@ export function onTitleBarDoubleClick(e: React.MouseEvent) {
 export function WindowControls() {
   if (!useCustomTitleBar()) return null;
   return (
-    <div className="fixed top-0 right-0 z-50 flex h-11" style={noDragStyle}>
+    <div className="fixed top-0 right-0 z-50 flex h-10" style={noDragStyle}>
       <ControlButton label="Minimize" onClick={() => void Window.Minimise()}>
         <Minus className="size-4" />
       </ControlButton>
@@ -73,7 +72,7 @@ function ControlButton({
       aria-label={label}
       onClick={onClick}
       className={cn(
-        "flex w-[46px] items-center justify-center text-muted-foreground hover:bg-foreground/10 hover:text-foreground",
+        "flex w-[46px] items-center justify-center text-muted-foreground transition-colors duration-100 hover:bg-foreground/10 hover:text-foreground",
         danger && "hover:bg-red-600 hover:text-white",
       )}
     >

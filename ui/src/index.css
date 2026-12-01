@@ -37,6 +37,10 @@
   --pane: oklch(0.99 0 0);
   --pane-focused: oklch(1 0 0);
   --pane-border: oklch(0 0 0 / 12%);
+
+  /* Layered shadows: a tight contact shadow under a wide soft one. */
+  --shadow-popover: 0 0 0 0.5px oklch(0 0 0 / 3%), 0 2px 4px oklch(0 0 0 / 4%), 0 10px 28px -6px oklch(0 0 0 / 14%);
+  --shadow-dialog: 0 0 0 0.5px oklch(0 0 0 / 4%), 0 4px 10px oklch(0 0 0 / 5%), 0 28px 60px -12px oklch(0 0 0 / 24%);
 }
 
 .dark {
@@ -71,6 +75,9 @@
   --pane: oklch(0 0 0);
   --pane-focused: oklch(0 0 0);
   --pane-border: oklch(1 0 0 / 7%);
+
+  --shadow-popover: 0 0 0 0.5px oklch(0 0 0 / 50%), 0 2px 4px oklch(0 0 0 / 30%), 0 12px 32px -6px oklch(0 0 0 / 60%);
+  --shadow-dialog: 0 0 0 0.5px oklch(0 0 0 / 60%), 0 4px 12px oklch(0 0 0 / 35%), 0 30px 70px -12px oklch(0 0 0 / 70%);
 }
 
 @theme inline {
@@ -119,15 +126,36 @@
     @apply text-foreground text-sm antialiased select-none;
     background: var(--backdrop);
   }
+  /* Overlay-style scrollbars, as on macOS: a slim thumb inset from the edge that shows while
+     the pointer is over the scroll area, and darkens under the pointer. */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
   }
   ::-webkit-scrollbar-thumb {
-    @apply rounded-full bg-foreground/10;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+    background-color: transparent;
   }
-  ::-webkit-scrollbar-track {
+  :hover::-webkit-scrollbar-thumb {
+    background-color: color-mix(in oklch, var(--foreground) 16%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover,
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 2px;
+    background-color: color-mix(in oklch, var(--foreground) 32%, transparent);
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
     background: transparent;
+  }
+  ::selection {
+    background: color-mix(in oklch, oklch(0.62 0.17 250) 28%, transparent);
+  }
+  /* Keyboard focus is visible; a click's isn't. */
+  :focus:not(:focus-visible) {
+    outline: none;
   }
 }
 
@@ -163,40 +191,84 @@
 
 /* Markdown content in chat messages */
 .prose-chat {
-  @apply select-text leading-relaxed;
+  @apply leading-relaxed select-text;
+  overflow-wrap: anywhere;
+}
+.prose-chat > :first-child {
+  @apply mt-0;
+}
+.prose-chat > :last-child {
+  @apply mb-0;
 }
 .prose-chat p {
-  @apply my-2;
+  @apply my-2.5;
 }
 .prose-chat ul {
-  @apply my-2 list-disc pl-5;
+  @apply my-2.5 list-disc pl-5;
 }
 .prose-chat ol {
-  @apply my-2 list-decimal pl-5;
+  @apply my-2.5 list-decimal pl-5;
+}
+.prose-chat li {
+  @apply my-1 pl-0.5;
+}
+.prose-chat li::marker {
+  @apply text-muted-foreground;
+}
+.prose-chat li > p {
+  @apply my-1;
 }
 .prose-chat h1,
 .prose-chat h2,
-.prose-chat h3 {
-  @apply mt-4 mb-2 font-semibold;
+.prose-chat h3,
+.prose-chat h4 {
+  @apply mt-5 mb-2 leading-snug font-semibold tracking-[-0.01em];
+}
+.prose-chat h1 {
+  @apply text-[1.2em];
+}
+.prose-chat h2 {
+  @apply text-[1.1em];
+}
+.prose-chat h3,
+.prose-chat h4 {
+  @apply text-[1em];
+}
+.prose-chat strong {
+  @apply font-semibold;
 }
 .prose-chat a {
-  @apply underline underline-offset-2;
+  @apply underline decoration-foreground/30 underline-offset-[3px] transition-colors hover:decoration-foreground/70;
+}
+.prose-chat blockquote {
+  @apply my-3 border-l-2 pl-3 text-muted-foreground;
+}
+.prose-chat hr {
+  @apply my-5 border-border;
 }
 .prose-chat code {
-  @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em];
+  @apply rounded-[5px] border border-border/70 bg-muted/70 px-[0.3em] py-px font-mono text-[0.84em];
 }
 .prose-chat pre {
-  @apply my-3 overflow-x-auto rounded-md bg-muted/60 p-3;
+  @apply my-3 overflow-x-auto rounded-lg border border-border/70 bg-muted/50 px-3.5 py-3 text-[12.5px] leading-[1.55];
 }
 .prose-chat pre code {
-  @apply bg-transparent p-0;
+  @apply border-0 bg-transparent p-0 text-[1em];
 }
 .prose-chat table {
-  @apply my-3 border-collapse text-xs;
+  @apply my-3 block w-max max-w-full overflow-x-auto border-collapse text-xs;
+}
+.prose-chat th {
+  @apply bg-muted/50 text-left font-medium;
 }
 .prose-chat th,
 .prose-chat td {
-  @apply border px-2 py-1;
+  @apply border px-2.5 py-1.5;
+}
+
+/* A scroll area whose contents fade out under its top and bottom edges. */
+.scroll-fade {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 20px), transparent 100%);
 }
 
 /* Code viewer: Shiki emits light and dark colors as CSS variables; pick by theme. */
@@ -253,13 +325,18 @@
 /* The chat input box (cmdcmd's): a soft lift inside panes, a full shadow when it floats alone
    in the quick chat. */
 .composer-box {
-  box-shadow: 0 2px 10px oklch(0 0 0 / 6%);
+  border-color: color-mix(in oklch, var(--foreground) 10%, transparent);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 3%), 0 6px 20px -8px oklch(0 0 0 / 8%);
 }
 .composer-box:focus-within {
-  border-color: color-mix(in oklch, var(--ring) 60%, transparent);
+  border-color: color-mix(in oklch, var(--foreground) 18%, transparent);
 }
 .dark .composer-box {
-  box-shadow: 0 2px 10px oklch(0 0 0 / 25%);
+  border-color: color-mix(in oklch, var(--foreground) 11%, transparent);
+  box-shadow: 0 6px 20px -8px oklch(0 0 0 / 40%);
+}
+.dark .composer-box:focus-within {
+  border-color: color-mix(in oklch, var(--foreground) 20%, transparent);
 }
 
 /* ---- quick chat (components/quick) ----

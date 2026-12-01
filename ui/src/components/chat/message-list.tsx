@@ -29,6 +29,20 @@ export function MessageList({ messages, running, sessionId }: Props) {
     if (el && stick.current) el.scrollTop = el.scrollHeight;
   }, [messages, queued]);
 
+  // Stay at the end while the chat changes size (the panel opening, the window resizing, a
+  // block expanding), not only when messages arrive.
+  useEffect(() => {
+    const el = ref.current;
+    const content = el?.firstElementChild;
+    if (!el || !content) return;
+    const observer = new ResizeObserver(() => {
+      if (stick.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
+
   // Always jump to the bottom when a new turn starts.
   useEffect(() => {
     if (running) {
@@ -47,7 +61,7 @@ export function MessageList({ messages, running, sessionId }: Props) {
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={ref} onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
+      <div ref={ref} onScroll={onScroll} className="scroll-fade min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
         <div className="mx-auto flex max-w-3xl flex-col gap-5 px-6 py-6">
           {messages.map((m, i) => (
             <MessageItem
@@ -67,7 +81,7 @@ export function MessageList({ messages, running, sessionId }: Props) {
           onClick={scrollToEnd}
           aria-label="Scroll to end"
           title="Scroll to end"
-          className="absolute bottom-3 left-1/2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-md animate-in fade-in-0 zoom-in-90 hover:text-foreground"
+          className="absolute bottom-3 left-1/2 flex size-8 -translate-x-1/2 items-center justify-center rounded-full border bg-popover/90 text-muted-foreground shadow-(--shadow-popover) backdrop-blur-md transition-[color,scale] duration-150 animate-in fade-in-0 slide-in-from-bottom-1 zoom-in-95 hover:text-foreground active:scale-95"
         >
           <ArrowDown className="size-4" />
         </button>

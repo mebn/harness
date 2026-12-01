@@ -204,14 +204,14 @@ function FileRow({ file, ctx }: { file: GitFile; ctx: RowContext }) {
         onClick={() => setOpen((o) => !o)}
         onDoubleClick={() => (file.staged ? ctx.unstage(file) : ctx.stage(file))}
         title={file.oldPath ? `${file.oldPath} → ${file.path}` : file.path}
-        className={cn("group flex h-7 cursor-default items-center gap-1.5 pr-2 pl-5 text-xs hover:bg-accent/60", open && "bg-accent/40")}
+        className={cn("group mx-1 flex h-7 cursor-default items-center gap-1.5 rounded-md pr-1.5 pl-4 text-xs transition-colors duration-100 hover:bg-accent/70", open && "bg-accent/50")}
       >
         <ChevronRight className={cn("size-3 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
         <span className={cn("shrink-0 truncate", file.status === "D" && "line-through opacity-70")}>{name}</span>
         <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">{dir}</span>
 
         <span className="flex shrink-0 items-center group-hover:hidden">
-          {file.binary ? <span className="text-[11px] text-muted-foreground">bin</span> : <LineCounts added={file.added} removed={file.removed} />}
+          {file.binary ? <span className="text-[11px] text-muted-foreground/70">bin</span> : <LineCounts added={file.added} removed={file.removed} />}
         </span>
         <span className="hidden shrink-0 items-center group-hover:flex" onClick={(e) => e.stopPropagation()}>
           {file.staged ? (
@@ -299,11 +299,13 @@ function ConfirmDiscard({
   );
 }
 
+/** Lines added and removed; a side with nothing to count is left out. */
 function LineCounts({ added, removed }: { added: number; removed: number }) {
+  if (!added && !removed) return null;
   return (
-    <span className="flex shrink-0 gap-1.5 font-mono text-[11px]">
-      <span className="text-emerald-600 dark:text-emerald-400">+{added}</span>
-      <span className="text-red-600 dark:text-red-400">-{removed}</span>
+    <span className="flex shrink-0 gap-1.5 font-mono text-[11px] tabular-nums">
+      {added > 0 && <span className="text-emerald-600 dark:text-emerald-400">+{added}</span>}
+      {removed > 0 && <span className="text-red-600 dark:text-red-400">−{removed}</span>}
     </span>
   );
 }
@@ -321,7 +323,7 @@ function DiffView({ projectId, worktree, file }: { projectId: string; worktree: 
   const lines = diff.split("\n").filter((l) => !/^(diff --git|index |--- |\+\+\+ |new file|deleted file|similarity|rename )/.test(l));
 
   return (
-    <pre className="mx-2 my-1 max-h-96 overflow-auto rounded-md border bg-background py-1 font-mono text-[11px] leading-[1.6] select-text">
+    <pre className="mx-2 my-1 max-h-96 overflow-auto rounded-lg border bg-background py-1.5 font-mono text-[11px] leading-[1.6] select-text">
       {lines.map((l, i) => (
         <div
           key={i}
@@ -376,7 +378,7 @@ function CommitBox({
         }}
         placeholder={`Message (${navigator.platform.startsWith("Mac") ? "⌘" : "Ctrl"}+Enter to commit)`}
         rows={2}
-        className="w-full resize-none rounded-md border bg-background px-2 py-1.5 text-xs outline-none select-text focus:border-ring"
+        className="w-full resize-none rounded-lg border bg-background px-2.5 py-2 text-xs transition-colors outline-none select-text placeholder:text-muted-foreground/70 focus:border-foreground/20"
       />
       <div className="mt-1.5 flex gap-1.5">
         <Button

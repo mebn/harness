@@ -68,9 +68,9 @@ export function ProjectSidebar() {
   return (
     <aside className="group/sidebar flex h-full flex-col text-sidebar-foreground">
       {/* On macOS the traffic lights sit here; the strip doubles as the window's drag region. */}
-      {isMac && <div className="h-11 shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT, paddingLeft: 80 }} onDoubleClick={onTitleBarDoubleClick} />}
+      {isMac && <div className="h-10 shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT }} onDoubleClick={onTitleBarDoubleClick} />}
 
-      <nav className="flex shrink-0 flex-col gap-px px-2 pt-2">
+      <nav className="flex shrink-0 flex-col gap-px px-2 pt-1">
         <NavRow icon={Plus} label="New" shortcut="newGroup" onClick={newGroupHere} />
         <NavRow icon={Search} label="Search" shortcut="search" onClick={() => setSearchOpen(true)} />
         {/* GitHub/GitLab, full window. */}
@@ -112,7 +112,7 @@ export function ProjectSidebar() {
         </div>
       </div>
 
-      <footer className="flex h-11 shrink-0 items-center gap-1 px-2">
+      <footer className="flex h-10 shrink-0 items-center gap-1 px-2">
         <SortMenu />
         <IconButton label="Add workspace" onClick={() => void addWorkspace()}>
           <FolderPlus />

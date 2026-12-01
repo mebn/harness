@@ -16,14 +16,14 @@ export function KindPicker({ focused, onPick }: { focused: boolean; onPick: (kin
           <button
             key={kind}
             onClick={() => onPick(kind)}
-            className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="group/kind flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-left text-sm text-muted-foreground transition-colors duration-100 hover:bg-accent hover:text-foreground active:scale-[0.99]"
           >
             <TabIcon kind={kind} className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">{KIND_META[kind].label}</span>
             <kbd
               className={cn(
-                "flex size-5 shrink-0 items-center justify-center rounded border font-sans text-[11px]",
-                focused ? "border-ring/50 text-foreground" : "text-muted-foreground/60",
+                "flex size-5 shrink-0 items-center justify-center font-sans text-[11px] tabular-nums transition-colors",
+                focused ? "text-muted-foreground" : "text-muted-foreground/50 group-hover/kind:text-muted-foreground",
               )}
             >
               {i + 1}

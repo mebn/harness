@@ -1,4 +1,4 @@
-import { Check, ChevronDown, FolderPlus, Plus } from "lucide-react";
+import { Check, FolderPlus, Plus } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,7 +57,6 @@ function WorkspaceMenu({ current, name }: { current: string; name: string }) {
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(TRIGGER, "text-muted-foreground hover:text-foreground data-[state=open]:text-foreground")}>
         <span className="truncate">{name}</span>
-        <ChevronDown className="size-3 shrink-0 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Workspaces</DropdownMenuLabel>
@@ -87,7 +86,6 @@ function GroupMenu({ group }: { group: Group }) {
     <DropdownMenu>
       <DropdownMenuTrigger className={cn(TRIGGER, "font-medium text-foreground")}>
         <span className="truncate">{title}</span>
-        <ChevronDown className="size-3 shrink-0 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Groups</DropdownMenuLabel>

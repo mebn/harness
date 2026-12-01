@@ -208,7 +208,7 @@ function TopBar() {
       onDoubleClick={onTitleBarDoubleClick}
       // The room left for the traffic lights eases in step with the sidebar's width, so the
       // header's buttons never pass under them while it opens or closes.
-      className="sidebar-pad-anim flex h-11 shrink-0 items-center gap-1 border-b border-(--pane-border) bg-(--titlebar) px-1"
+      className="sidebar-pad-anim flex h-10 shrink-0 items-center gap-1 border-b border-(--pane-border) bg-(--titlebar) px-1.5"
       style={{
         ...dragStyle,
         height: isMac ? MAC_TITLE_BAR_HEIGHT : undefined,

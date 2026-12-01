@@ -77,7 +77,7 @@ export function StartupScreen({ state, onRetry }: { state: State; onRetry: () =>
   return (
     <div className="app-backdrop flex h-full flex-col">
       <div
-        className="h-11 shrink-0"
+        className="h-10 shrink-0"
         style={{ ...dragStyle, height: isMac ? MAC_TITLE_BAR_HEIGHT : undefined }}
         onDoubleClick={onTitleBarDoubleClick}
       />
