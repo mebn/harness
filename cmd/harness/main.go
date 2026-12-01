@@ -1,49 +1,70 @@
-// harness is the desktop window: a thin client of the server (cmd/harness-server), which it finds
-// through the data directory, starting it when needed.
+// harness is the desktop app: it owns the database, agent runs and terminals, shows the main
+// window and the quick chat, and keeps running in the tray when its windows close.
 package main
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"log"
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
-	"harness/internal/client"
-	"harness/internal/desktop"
+	"harness/internal/attach"
+	"harness/internal/provider"
+	"harness/internal/services"
+	"harness/internal/store"
+	"harness/internal/usage"
 	"harness/ui"
 )
 
+func init() {
+	// Registered events get typed payloads in the generated TS bindings.
+	application.RegisterEvent[store.Message](services.EventChatMessage)
+	application.RegisterEvent[services.ChatStatus](services.EventChatStatus)
+	application.RegisterEvent[services.ChatQueue](services.EventChatQueue)
+	application.RegisterEvent[store.Session](services.EventSessionUpdated)
+	application.RegisterEvent[services.TermData](services.EventTermData)
+	application.RegisterEvent[services.TermExit](services.EventTermExit)
+	application.RegisterEvent[usage.Snapshot](services.EventUsageUpdated)
+}
+
 func main() {
-	dir, err := client.DataDir()
+	dbPath, err := store.DefaultPath()
 	if err != nil {
 		log.Fatal(err)
 	}
-	conn := client.New(dir, serverExe())
-	bridge := desktop.NewBridge(conn)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	// The data directory holds the database and the agents' state; HARNESS_DB moves all of it.
+	dir := filepath.Dir(dbPath)
+	db, err := store.Open(dbPath)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
 
-	// Start or find the server while the window loads; backend calls wait for it.
-	go func() {
-		if _, err := conn.Ensure(ctx); err != nil {
-			log.Printf("server: %v", err)
-		}
-	}()
+	attachDir, err := attach.DefaultDir()
+	if err != nil {
+		log.Fatal(err)
+	}
+	files := attach.Store{Dir: attachDir}
 
-	quickOnly := slices.Contains(os.Args[1:], client.QuickArg)
 	var app *application.App
+	emit := services.Emitter(func(name string, data any) { app.Event.Emit(name, data) })
+	providers := provider.NewRegistry(provider.Claude{}, provider.NewCopilot(dir), provider.NewCodex(dir))
+	usageSvc := services.NewUsageService(db, emit)
+	chat := services.NewChatService(db, providers, usageSvc, files, emit)
+	terms := services.NewTerminalService(db, emit)
+	hotkeys := services.NewHotkeyService(db)
+	agents := services.NewAgentService(db, providers, terms, dir)
+
 	var quick *quickWindow
 
-	// The main window. It may be closed while the quick chat keeps this process running, and
-	// is opened again from the tray or by launching Harness.
+	// The main window. It may be closed while Harness keeps running in the tray, and is
+	// opened again from the tray or by launching Harness.
 	var mu sync.Mutex
 	var window *application.WebviewWindow
 	showMain := func() {
@@ -69,26 +90,29 @@ func main() {
 	opts := application.Options{
 		Name:        "Harness",
 		Description: "A desktop harness for coding agents",
+		Services: []application.Service{
+			application.NewService(&services.SystemService{}),
+			application.NewService(services.NewProjectService(db, providers, files, chat)),
+			application.NewService(chat),
+			application.NewService(usageSvc),
+			application.NewService(services.NewFileService(db)),
+			application.NewService(services.NewGitService(db)),
+			application.NewService(terms),
+			application.NewService(hotkeys),
+			application.NewService(agents),
+		},
 		Assets: application.AssetOptions{
 			Handler:    application.AssetFileServerFS(ui.Assets),
-			Middleware: bridge.Middleware,
+			Middleware: files.Middleware, // serves /attachments/... for image previews
 		},
-		Mac: application.MacOptions{
-			// Closing the window quits only this client; sessions keep running in the server.
-			// Once the quick chat exists (hidden, not closed) this process stays for it.
-			ApplicationShouldTerminateAfterLastWindowClosed: true,
-		},
-		// Launching again focuses the open window (one per data directory); with client.QuickArg
-		// (from the server's hotkey) it shows or hides the quick chat instead.
+		// Closing the windows leaves Harness running in the tray / menu bar, so sessions and
+		// the quick chat's hotkey keep working. Quit from there.
+		Windows: application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
+		Mac:     application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: false},
+		// Launching again focuses the open window (one instance per data directory).
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID: "harness-desktop-" + shortHash(dir),
-			OnSecondInstanceLaunch: func(d application.SecondInstanceData) {
-				if slices.Contains(d.Args, client.QuickArg) {
-					quick.Toggle()
-				} else {
-					showMain()
-				}
-			},
+			UniqueID:               "harness-" + shortHash(dir),
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) { showMain() },
 		},
 	}
 	// A custom database (dev, tests) also gets its own WebView profile, so it can run
@@ -102,25 +126,8 @@ func main() {
 		quick.Hide()
 		showMain()
 	})
-
-	if quickOnly {
-		quick.window() // created now (hidden) so the app starts with a window
-		app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) { quick.Show() })
-	} else {
-		showMain()
-	}
-
-	go bridge.RelayEvents(ctx, func(name string, data any) {
-		switch name {
-		case client.EventQuit:
-			// The server was quit from its tray: the window goes too.
-			app.Quit()
-		case client.EventQuickToggle:
-			quick.Toggle()
-		default:
-			app.Event.Emit(name, data)
-		}
-	})
+	setupTray(app, hotkeys, showMain, quick.Toggle, func() (int, int) { return services.Activity(chat, terms) })
+	showMain()
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
@@ -151,20 +158,4 @@ func newMainWindow(app *application.App) *application.WebviewWindow {
 func shortHash(s string) string {
 	sum := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(sum[:6])
-}
-
-// serverExe is the server binary next to this one, unless HARNESS_SERVER_EXE overrides it.
-func serverExe() string {
-	if p := os.Getenv("HARNESS_SERVER_EXE"); p != "" {
-		return p
-	}
-	exe, err := os.Executable()
-	if err != nil {
-		return "harness-server"
-	}
-	name := "harness-server"
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	return filepath.Join(filepath.Dir(exe), name)
 }

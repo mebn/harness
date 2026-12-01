@@ -60,7 +60,7 @@ export function QuickApp() {
       <Stage>
         <section className="quick-card expanded w-full">
           <div className="flex flex-col gap-3 p-4 text-sm">
-            <p className="font-medium">Couldn't connect to the Harness server</p>
+            <p className="font-medium">Harness couldn't start</p>
             <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 font-mono text-xs whitespace-pre-wrap select-text">
               {startup.state.error}
             </pre>

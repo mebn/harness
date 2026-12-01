@@ -13,7 +13,6 @@ import {
   Palette,
   Plus,
   RotateCcw,
-  Server,
   Square,
   Sun,
   Type,
@@ -69,7 +68,7 @@ const CATEGORIES: Category[] = [
     ),
   },
   { id: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, render: () => <ShortcutsTable /> },
-  { id: "server", label: "Server", icon: Server, render: () => <ServerInfo /> },
+  { id: "system", label: "System", icon: Monitor, render: () => <MachineInfo /> },
 ];
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void; initial?: string };
@@ -394,16 +393,13 @@ function SplitStrategyPicker() {
   );
 }
 
-// ---- server ----
+// ---- system ----
 
-function ServerInfo() {
+function MachineInfo() {
   const system = useApp((s) => s.system);
   return (
-    <Section title="Connection">
+    <Section title="System">
       <List>
-        <Row label="Connected to">
-          <span className="text-sm text-muted-foreground">{system.os === "darwin" ? "This Mac" : "This PC"}</span>
-        </Row>
         <Row label="Machine">
           <span className="font-mono text-xs text-muted-foreground">{system.hostname || "—"}</span>
         </Row>

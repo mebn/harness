@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { EVENT_SERVER_RECONNECTED, Events } from "@/lib/backend";
+import { Events } from "@/lib/backend";
 import { useApp } from "@/stores/app-store";
 import { useUsage } from "@/stores/usage-store";
 
@@ -12,7 +12,7 @@ export function useBackendEvents() {
       clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => void useApp.getState().refreshTree().catch(() => {}), 100);
     };
-    const { onMessage, onStatus, onQueue, onSession, onPending, onTasks, onCommands, onReload, init } = useApp.getState();
+    const { onMessage, onStatus, onQueue, onSession, onPending, onTasks, onCommands, onReload } = useApp.getState();
     const offs = [
       Events.On("chat:message", (e) => onMessage(e.data)),
       Events.On("chat:status", (e) => onStatus(e.data.sessionId, e.data.running)),
@@ -25,8 +25,6 @@ export function useBackendEvents() {
       Events.On("usage:updated", (e) => useUsage.getState().set(e.data)),
       // Chats or workspaces changed in another window (the quick chat, or the main window).
       Events.On("tree:changed", () => refreshSoon()),
-      // Events were missed while disconnected (or the server restarted): reload everything.
-      Events.On(EVENT_SERVER_RECONNECTED, () => init().catch((e) => console.error("reload after reconnect:", e))),
     ];
     return () => {
       clearTimeout(refreshTimer);

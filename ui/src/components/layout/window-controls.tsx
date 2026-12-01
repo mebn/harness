@@ -6,7 +6,7 @@ import { useApp } from "@/stores/app-store";
 /** Width reserved at the top-right for the controls (Windows/Linux only). */
 export const WINDOW_CONTROLS_WIDTH = 138;
 
-/** The OS, from the server once connected and from the browser before that (startup screen). */
+/** The OS, from the backend once loaded and from the browser before that (startup screen). */
 function useIsMac() {
   return useApp((s) => (s.system.os ? s.system.os === "darwin" : /Mac/i.test(navigator.userAgent)));
 }

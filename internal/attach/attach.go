@@ -12,12 +12,10 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-
-	"harness/internal/client"
 )
 
 // URLPrefix is where the UI loads attachments from (served by Middleware).
-const URLPrefix = client.AttachmentsPath
+const URLPrefix = "/attachments/"
 
 // MaxSize is the largest attachment accepted.
 const MaxSize = 20 << 20

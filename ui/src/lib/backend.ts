@@ -1,5 +1,4 @@
 // Single entry point to the generated Wails bindings.
-// Bound-method calls are served by the background server (the desktop window forwards them).
 export {
   AgentService,
   ChatService,
@@ -29,6 +28,3 @@ export type { Branch as GitBranch, File as GitFile, Status as GitStatus, Worktre
 export type { Info as ProviderInfo, Option } from "@bindings/harness/internal/provider/models";
 
 export { Browser, Dialogs, Events } from "@wailsio/runtime";
-
-/** Emitted by the desktop window after it reconnects to the server; state may have moved on. */
-export const EVENT_SERVER_RECONNECTED = "server:reconnected";

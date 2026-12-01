@@ -15,7 +15,7 @@ import (
 
 // ErrPermission means Input Monitoring hasn't been granted yet. The tap is installed as soon as
 // it is, without a restart.
-var ErrPermission = errors.New("Harness needs Input Monitoring to detect a double tap. Allow Harness Server in System Settings → Privacy & Security → Input Monitoring")
+var ErrPermission = errors.New("Harness needs Input Monitoring to detect a double tap. Allow Harness in System Settings → Privacy & Security → Input Monitoring")
 
 // SettingsURL opens the system settings pane where the permission is granted.
 const SettingsURL = "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent"

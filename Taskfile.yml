@@ -20,30 +20,9 @@ includes:
 
 tasks:
   build:
-    summary: Builds the application (desktop window + background server)
+    summary: Builds the application
     cmds:
       - task: "{{.GOOS}}:build"
-      - task: build:sessionserver
-
-  build:sessionserver:
-    summary: Builds bin/harness-server from cmd/harness-server; it owns sessions, runs in the background and shows a tray icon
-    cmds:
-      # A running server's binary can't be overwritten on Windows, but it can be renamed.
-      # The window replaces an outdated server once it's idle.
-      - cmd: powershell -NoProfile -Command "Get-ChildItem '{{.OUT_DIR}}/{{.APP_NAME}}-server.*.old.exe' -ErrorAction SilentlyContinue | Remove-Item -ErrorAction SilentlyContinue; if (Test-Path '{{.OUT_DIR}}/{{.APP_NAME}}-server.exe') { Move-Item '{{.OUT_DIR}}/{{.APP_NAME}}-server.exe' ('{{.OUT_DIR}}/{{.APP_NAME}}-server.' + [DateTime]::Now.Ticks + '.old.exe') }"
-        platforms: [windows]
-      # Icon, version info and manifest (DPI awareness, modern tray menus) for the server exe.
-      - cmd: wails3 generate syso -arch {{ARCH}} -icon build/windows/icon.ico -manifest build/windows/wails.exe.manifest -info build/windows/info.json -out cmd/harness-server/wails_windows_{{ARCH}}.syso
-        platforms: [windows]
-      - go build {{.SERVER_FLAGS}} -o "{{.OUT_DIR}}/{{.APP_NAME}}-server{{exeExt}}" ./cmd/harness-server
-      - cmd: powershell -NoProfile -Command "Remove-Item cmd/harness-server/*.syso -ErrorAction SilentlyContinue"
-        platforms: [windows]
-    vars:
-      OUT_DIR: '{{.BIN_DIR}}'
-      # -H windowsgui: no console window; output goes to server.log when the window starts it.
-      SERVER_FLAGS: '{{if eq .DEV "true"}}-buildvcs=false -gcflags=all="-l"{{if eq OS "windows"}} -ldflags="-H windowsgui"{{end}}{{else}}-tags production -trimpath -buildvcs=false -ldflags="-w -s{{if eq OS "windows"}} -H windowsgui{{end}}"{{end}}'
-    env:
-      CGO_ENABLED: '{{if .CGO_ENABLED}}{{.CGO_ENABLED}}{{else if eq OS "windows"}}0{{else}}1{{end}}'
 
   package:
     summary: Packages a production build of the application

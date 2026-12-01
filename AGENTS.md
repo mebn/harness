@@ -7,41 +7,34 @@
 # Working from the installed build (Windows)
 
 Harness is developed from inside an installed production build in
-`%LOCALAPPDATA%\Programs\Harness` (`harness.exe` and `harness-server.exe`, started from the
-Start menu). Agents work on this checkout from there, so:
+`%LOCALAPPDATA%\Programs\Harness` (`harness.exe`, started from the Start menu). It keeps
+running in the tray when its window closes. Agents work on this checkout from there, so:
 
-- Never quit, kill or restart the running Harness window or server, and never run `wails3 dev`
-  against the default data directory: either ends the agent's own session.
+- Never quit, kill or restart the running Harness, and never run `wails3 dev` against the
+  default data directory: either ends the agent's own session.
 - To try a change, build into this checkout's `bin/` and start a separate instance with its own
-  data directory (it starts its own server there, so the installed one is untouched):
+  data directory (one instance runs per data directory, so the installed one is untouched):
 
   ```powershell
   wails3 build
   $env:HARNESS_DB = "$env:TEMP\harness-test\harness.db"; .\bin\harness.exe
   ```
 
-  Stop it afterwards from its tray icon, or with
-  `curl -X POST -H "X-Harness-Token: <token>" http://127.0.0.1:<port>/api/shutdown`
-  (values from `%TEMP%\harness-test\server.json`).
+  Stop it afterwards with Quit Harness in its tray icon's menu.
 
 ## Updating the installed build
 
-Running executables can't be overwritten on Windows, but they can be renamed. Build, move the
-running files aside and copy the new ones in:
+A running executable can't be overwritten on Windows, but it can be renamed. Build, move the
+running file aside and copy the new one in:
 
 ```powershell
 wails3 build
 $dir = "$env:LOCALAPPDATA\Programs\Harness"
 Get-ChildItem $dir -Filter *.old.exe | Remove-Item -ErrorAction SilentlyContinue  # still running: left for next time
-foreach ($name in 'harness', 'harness-server') {
-  if (Test-Path "$dir\$name.exe") { Move-Item "$dir\$name.exe" "$dir\$name.$([DateTime]::Now.Ticks).old.exe" }
-  Copy-Item "bin\$name.exe" $dir
-}
+if (Test-Path "$dir\harness.exe") { Move-Item "$dir\harness.exe" "$dir\harness.$([DateTime]::Now.Ticks).old.exe" }
+Copy-Item bin\harness.exe $dir
 ```
 
 Nothing restarts by itself, so this is safe to run from inside the installed Harness. The new
-window takes over the next time Harness is opened (close the window and open it from the Start
-menu). The server switches to the new binary when a window starts and no agent is running and no
-terminal is open; until then the old server keeps running, so the user should reopen Harness
-once the agents are done. If the old server and new window can't talk to each other (bound
-methods changed), quit Harness Server from the tray and open Harness again.
+build takes over once the user quits Harness from the tray (which stops running agents) and
+opens it again from the Start menu, so they should do that once the agents are done.

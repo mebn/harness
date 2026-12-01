@@ -30,8 +30,8 @@ type Shortcuts interface {
 	Unregister(accelerator string) error
 }
 
-// HotkeyService owns the quick chat's system-wide shortcut. It lives in the server, which
-// keeps running when windows close, so the shortcut works whenever Harness is running.
+// HotkeyService owns the quick chat's system-wide shortcut. Harness keeps running in the tray
+// when its windows close, so the shortcut works whenever Harness is running.
 type HotkeyService struct {
 	store *store.Store
 

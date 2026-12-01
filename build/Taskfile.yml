@@ -174,11 +174,10 @@ tasks:
 
 
   generate:bindings:
-    summary: Generates the UI's bindings from the server's services
+    summary: Generates the UI's bindings from the app's services
     run: once
-    # The services are registered by the server, so bindings come from it.
     sources:
-      - "cmd/harness-server/**/*.go"
+      - "cmd/harness/**/*.go"
       - "internal/**/*.go"
       - go.mod
       - go.sum
@@ -186,7 +185,7 @@ tasks:
     generates:
       - ui/bindings/**/*
     cmds:
-      - wails3 generate bindings -d ui/bindings -clean=true{{if eq .OBFUSCATED "true"}} -obfuscated{{end}} -ts -i ./cmd/harness-server
+      - wails3 generate bindings -d ui/bindings -clean=true{{if eq .OBFUSCATED "true"}} -obfuscated{{end}} -ts -i ./cmd/harness
 
   generate:icons:
     summary: Generates Windows `.ico` and Mac `.icns` from an image; on macOS, `-iconcomposerinput appicon.icon -macassetdir darwin` also produces `Assets.car` from a `.icon` file (skipped on other platforms).
