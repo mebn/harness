@@ -72,7 +72,7 @@ export function ChatView({ sessionId, groupId, visible }: { sessionId: string; g
 
 /**
  * Tool calls and thinking left open by a turn that ended without closing them (cut off, or the
- * server restarted mid-turn) show as finished, not spinning forever. While a turn runs, only
+ * app restarted mid-turn) show as finished, not spinning forever. While a turn runs, only
  * its own replies, after the latest user message, can still be in progress.
  */
 export function settleStale(messages: Message[], running: boolean): Message[] {
