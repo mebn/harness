@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Events } from "@/lib/backend";
-import { findPane } from "@/lib/layout-tree";
 import {
   EVENT_QUICK_OPEN_CHAT,
   EVENT_QUICK_SESSION,
@@ -20,9 +19,7 @@ export function useQuickLink() {
   useEffect(() => {
     const remember = (s: ReturnType<typeof useGroups.getState>) => {
       const g = s.groups.find((x) => x.id === s.activeId);
-      const pane = g ? findPane(g.root, g.focused) : undefined;
-      const tab = pane?.tabs.find((t) => t.id === pane.active);
-      if (tab?.kind === "chat" && tab.sessionId) rememberChat(tab.sessionId);
+      if (g) rememberChat(g.sessionId);
     };
     remember(useGroups.getState());
     return useGroups.subscribe(remember);

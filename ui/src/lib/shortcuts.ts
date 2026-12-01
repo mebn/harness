@@ -3,10 +3,9 @@
 //
 // Conventions:
 // - macOS uses ⌘. Windows/Linux use Ctrl, but most letter keys add Shift (Ctrl+Shift+T) because
-//   terminals need plain Ctrl+letter (Ctrl+C interrupts...). Close tab/window are the exception:
-//   Ctrl+W / Ctrl+Shift+W, as in browsers (so Ctrl+W no longer reaches the shell), and split
-//   right / down: Ctrl+D / Ctrl+Shift+D. Other plain Ctrl+letter bindings (Ctrl+D included)
-//   are left to a focused terminal.
+//   terminals need plain Ctrl+letter (Ctrl+C interrupts...). Close tab is the exception:
+//   Ctrl+W, as in browsers (so Ctrl+W no longer reaches the shell). Other plain Ctrl+letter
+//   bindings are left to a focused terminal.
 // - Keys are matched by physical position (`code`), so they work on any keyboard layout.
 // - No bracket/backslash keys and no bare Ctrl+Alt+letter: on many layouts (e.g. Swedish)
 //   those type characters via AltGr.
@@ -23,24 +22,12 @@ export const isMac = navigator.platform.toLowerCase().includes("mac");
 export type Combo = { meta?: boolean; ctrl?: boolean; shift?: boolean; alt?: boolean; code: string; key?: string };
 
 export type ShortcutId =
-  | "newWindow"
+  | "togglePanel"
   | "newTab"
   | "newGroup"
-  | "splitRight"
-  | "splitDown"
-  | "maximize"
   | "closeTab"
-  | "closeWindow"
   | "nextTab"
   | "prevTab"
-  | "focusLeft"
-  | "focusRight"
-  | "focusUp"
-  | "focusDown"
-  | "moveLeft"
-  | "moveRight"
-  | "moveUp"
-  | "moveDown"
   | "goToGroup"
   | "nextGroup"
   | "prevGroup"
@@ -77,31 +64,12 @@ function letter(code: string, second = false): Combo {
   return isMac ? { meta: true, shift: second, code } : { ctrl: true, shift: true, alt: second, code };
 }
 
-const ARROWS = { Left: "ArrowLeft", Right: "ArrowRight", Up: "ArrowUp", Down: "ArrowDown" } as const;
-
 export const SHORTCUTS: Shortcut[] = [
-  { id: "newWindow", section: "Windows", label: "New window (then 1–5 to fill it)", combos: [key("Enter", { mod: true })] },
-  { id: "newTab", section: "Windows", label: "New tab in window", combos: [letter("KeyT")] },
-  // Plain Ctrl+D still reaches a focused terminal (end of input); see useHotkeys.
-  { id: "splitRight", section: "Windows", label: "Split right", combos: [key("KeyD", { mod: true })] },
-  { id: "splitDown", section: "Windows", label: "Split down", combos: [key("KeyD", { mod: true, shift: true })] },
-  { id: "maximize", section: "Windows", label: "Maximize / restore window", combos: [key("Enter", { mod: true, shift: true })] },
-  { id: "closeTab", section: "Windows", label: "Close tab (or the window, if empty)", combos: [key("KeyW", { mod: true })] },
-  { id: "closeWindow", section: "Windows", label: "Close window", combos: [key("KeyW", { mod: true, shift: true })] },
-  { id: "nextTab", section: "Windows", label: "Next tab", combos: [key("Tab", { ctrl: true })] },
-  { id: "prevTab", section: "Windows", label: "Previous tab", combos: [key("Tab", { ctrl: true, shift: true })] },
-  ...(["Left", "Right", "Up", "Down"] as const).map((d) => ({
-    id: `focus${d}` as ShortcutId,
-    section: "Windows",
-    label: `Focus window ${d.toLowerCase()}`,
-    combos: [key(ARROWS[d], { mod: true, alt: true })],
-  })),
-  ...(["Left", "Right", "Up", "Down"] as const).map((d) => ({
-    id: `move${d}` as ShortcutId,
-    section: "Windows",
-    label: `Move tab ${d.toLowerCase()}`,
-    combos: [key(ARROWS[d], { mod: true, alt: true, shift: true })],
-  })),
+  { id: "togglePanel", section: "Panel", label: "Show / hide the panel", combos: [key("KeyB", { mod: true, shift: true })] },
+  { id: "newTab", section: "Panel", label: "New tab (then 1–4 to pick)", combos: [key("Enter", { mod: true })] },
+  { id: "closeTab", section: "Panel", label: "Close tab", combos: [key("KeyW", { mod: true })] },
+  { id: "nextTab", section: "Panel", label: "Next tab", combos: [key("Tab", { ctrl: true })] },
+  { id: "prevTab", section: "Panel", label: "Previous tab", combos: [key("Tab", { ctrl: true, shift: true })] },
 
   { id: "newGroup", section: "Groups", label: "New group", combos: [letter("KeyN")] },
   {
@@ -118,7 +86,7 @@ export const SHORTCUTS: Shortcut[] = [
   {
     id: "zoomIn",
     section: "Text size",
-    label: "Larger text in the focused tab",
+    label: "Larger text in the chat or focused tab",
     combos: [
       { ...key("", { mod: true }), key: "+" },
       { ...key("", { mod: true }), key: "=" },
@@ -128,13 +96,13 @@ export const SHORTCUTS: Shortcut[] = [
   {
     id: "zoomOut",
     section: "Text size",
-    label: "Smaller text in the focused tab",
+    label: "Smaller text in the chat or focused tab",
     combos: [{ ...key("", { mod: true }), key: "-" }, key("NumpadSubtract", { mod: true })],
   },
   {
     id: "zoomReset",
     section: "Text size",
-    label: "Reset text size of the focused tab",
+    label: "Reset text size of the chat or focused tab",
     combos: [key("Digit0", { mod: true }), key("Numpad0", { mod: true })],
   },
 

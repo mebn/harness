@@ -60,8 +60,7 @@ export function ProjectSidebar() {
   };
 
   return (
-    // Dropping a dragged tab or window anywhere here makes it a new group.
-    <aside data-drop-sidebar className="group/sidebar flex h-full flex-col text-sidebar-foreground">
+    <aside className="group/sidebar flex h-full flex-col text-sidebar-foreground">
       {/* On macOS the traffic lights sit here; the strip doubles as the window's drag region. */}
       {isMac && <div className="h-11 shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT, paddingLeft: 80 }} onDoubleClick={onTitleBarDoubleClick} />}
 

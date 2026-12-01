@@ -1,11 +1,9 @@
 import { create } from "zustand";
-import { SPLIT_STRATEGIES, type ContentKind, type SplitStrategy } from "@/lib/layout-tree";
+import type { ContentKind } from "@/lib/tabs";
 import { storage } from "@/lib/storage";
 
-const SPLIT_KEY = "harness.splitStrategy";
 const FONT_KEY = "harness.fontSizes";
 const SEND_KEY = "harness.sendWhileRunning";
-const TABS_KEY = "harness.showTabs";
 
 /** What sending a message does while the agent is working: wait for the turn, or go in now. */
 export type SendMode = "queue" | "steer";
@@ -75,11 +73,6 @@ function bumpSavedSizesOnce() {
 }
 bumpSavedSizesOnce();
 
-function loadStrategy(): SplitStrategy {
-  const saved = storage.get(SPLIT_KEY);
-  return SPLIT_STRATEGIES.some((s) => s.id === saved) ? (saved as SplitStrategy) : "dwindle";
-}
-
 function loadFontSizes(): Partial<Record<ContentKind, number>> {
   try {
     const data = JSON.parse(storage.get(FONT_KEY) ?? "{}");
@@ -93,12 +86,6 @@ type SettingsState = {
   /** What Enter does while a turn runs; Alt+Enter does the other. */
   sendWhileRunning: SendMode;
   setSendWhileRunning: (mode: SendMode) => void;
-  /** How a new window is placed in a group. */
-  splitStrategy: SplitStrategy;
-  setSplitStrategy: (s: SplitStrategy) => void;
-  /** Windows show a header with their tabs; when off, anything that would open a tab opens a window. */
-  showTabs: boolean;
-  setShowTabs: (show: boolean) => void;
   /** Text sizes changed from their defaults. */
   fontSizes: Partial<Record<ContentKind, number>>;
   setFontSize: (kind: ContentKind, size: number) => void;
@@ -123,18 +110,6 @@ export const useSettings = create<SettingsState>((set, get) => {
     setSendWhileRunning: (sendWhileRunning) => {
       storage.set(SEND_KEY, sendWhileRunning);
       set({ sendWhileRunning });
-    },
-
-    splitStrategy: loadStrategy(),
-    setSplitStrategy: (splitStrategy) => {
-      storage.set(SPLIT_KEY, splitStrategy);
-      set({ splitStrategy });
-    },
-
-    showTabs: storage.get(TABS_KEY) !== "false",
-    setShowTabs: (showTabs) => {
-      storage.set(TABS_KEY, String(showTabs));
-      set({ showTabs });
     },
 
     fontSizes: loadFontSizes(),

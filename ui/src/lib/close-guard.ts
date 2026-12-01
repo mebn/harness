@@ -1,5 +1,5 @@
 import { TerminalService } from "@/lib/backend";
-import { findPane, tabsOf, type Tab } from "@/lib/layout-tree";
+import type { Tab } from "@/lib/tabs";
 import { findSession, useApp } from "@/stores/app-store";
 import { useGroups } from "@/stores/group-store";
 import { useLayout } from "@/stores/layout-store";
@@ -15,12 +15,13 @@ export function trackTerminal(tabId: string, terminalId: string): () => void {
   };
 }
 
-/** What closing these tabs would cut off: chats still working and terminal commands. */
-async function busyWith(tabs: Tab[]): Promise<string[]> {
+/** What closing would cut off: a chat still working and terminal commands. */
+async function busyWith(tabs: Tab[], sessionId?: string): Promise<string[]> {
   const { running, tree } = useApp.getState();
-  const lines = tabs
-    .filter((t) => t.kind === "chat" && t.sessionId && running[t.sessionId])
-    .map((t) => `The agent is still working in “${findSession(tree, t.sessionId!)?.title || "Chat"}”.`);
+  const lines: string[] = [];
+  if (sessionId && running[sessionId]) {
+    lines.push(`The agent is still working in “${findSession(tree, sessionId)?.title || "Chat"}”.`);
+  }
   const shells = tabs.flatMap((t) => (t.kind === "terminal" && terminals.has(t.id) ? [terminals.get(t.id)!] : []));
   if (shells.length > 0) {
     const busy = (await TerminalService.Busy(shells).catch(() => null)) ?? [];
@@ -30,11 +31,11 @@ async function busyWith(tabs: Tab[]): Promise<string[]> {
   return lines;
 }
 
-/** Closes, asking first if anything in `tabs` is still running. */
-async function guard(tabs: Tab[], what: "tab" | "window" | "group", close: () => void) {
-  const lines = await busyWith(tabs);
-  if (lines.length > 0) {
-    const yes = await useLayout.getState().ask({ title: `Close ${what}?`, message: lines, action: `Close ${what}` });
+/** Closes, asking first if anything is still running. */
+async function guard(lines: Promise<string[]>, what: "tab" | "group", close: () => void) {
+  const busy = await lines;
+  if (busy.length > 0) {
+    const yes = await useLayout.getState().ask({ title: `Close ${what}?`, message: busy, action: `Close ${what}` });
     if (!yes) return;
   }
   close();
@@ -42,17 +43,11 @@ async function guard(tabs: Tab[], what: "tab" | "window" | "group", close: () =>
 
 export function requestCloseTab(groupId: string, tabId: string) {
   const g = useGroups.getState().groups.find((x) => x.id === groupId);
-  const tab = g && tabsOf(g.root).find((t) => t.id === tabId);
-  if (tab) return guard([tab], "tab", () => useGroups.getState().closeTab(groupId, tabId));
-}
-
-export function requestClosePane(groupId: string, paneId: string) {
-  const g = useGroups.getState().groups.find((x) => x.id === groupId);
-  const pane = g && findPane(g.root, paneId);
-  if (pane) return guard(pane.tabs, "window", () => useGroups.getState().closePane(groupId, paneId));
+  const tab = g?.tabs.find((t) => t.id === tabId);
+  if (tab) return guard(busyWith([tab]), "tab", () => useGroups.getState().closeTab(groupId, tabId));
 }
 
 export function requestCloseGroup(groupId: string) {
   const g = useGroups.getState().groups.find((x) => x.id === groupId);
-  if (g) return guard(tabsOf(g.root), "group", () => useGroups.getState().closeGroup(groupId));
+  if (g) return guard(busyWith(g.tabs, g.sessionId), "group", () => useGroups.getState().closeGroup(groupId));
 }

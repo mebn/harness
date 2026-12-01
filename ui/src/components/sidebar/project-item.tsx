@@ -17,15 +17,11 @@ import { timeAgo, useNow } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
 import { shortcutLabel } from "@/lib/shortcuts";
-import { useDrag } from "@/stores/drag-store";
 import { canElevate, moveGroupTo, useGroups, type Group } from "@/stores/group-store";
 import { ActivityIndicator, STATE_TEXT } from "./activity-indicator";
 import { HoverSwap } from "./hover-swap";
 import { GroupItem } from "./group-item";
 import { useLiveReorder } from "./use-live-reorder";
-
-/** Marks the slot a dragged tab or window would become a new group in. */
-const PLACEHOLDER = "\u0000new-group";
 
 export function ProjectItem({
   node,
@@ -52,22 +48,13 @@ export function ProjectItem({
   // Folded, the header shows the most urgent state among its sessions.
   const state = useApp((s) => strongest(sessions.map((x) => sessionState(x, !!s.running[x.id], s.seen[x.id]))));
 
-  // A tab or window from this workspace dragged over the sidebar becomes a new group here:
-  // at the hovered place among the groups, or (no place) at the end.
-  const dropAt = useDrag((s) => {
-    const t = s.drag?.projectId === project.id ? s.drag.target : null;
-    return t?.kind === "newGroup" ? (t.index ?? -1) : null;
-  });
-
   const reorder = useLiveReorder({
     ids: groups.map((g) => g.id),
     pick: (target) =>
-      target.closest("button, input, [role=menu]") ? null : (target.closest<HTMLElement>("[data-drop-group]")?.dataset.dropGroup ?? null),
+      target.closest("button, input, [role=menu]") ? null : (target.closest<HTMLElement>("[data-group-row]")?.dataset.groupRow ?? null),
     onDrop: moveGroupTo,
   });
   const byId = new Map(groups.map((g) => [g.id, g]));
-  const rows = [...reorder.order];
-  if (dropAt !== null && project.expanded) rows.splice(dropAt < 0 ? rows.length : dropAt, 0, PLACEHOLDER);
 
   return (
     <div
@@ -167,14 +154,10 @@ export function ProjectItem({
             data-group-list={project.id}
             className="relative flex flex-col gap-0.5 pt-0.5 pb-1"
           >
-            {rows.map((id) =>
-              id === PLACEHOLDER ? (
-                <NewGroupSlot key={id} />
-              ) : byId.has(id) ? (
-                <GroupItem key={id} group={byId.get(id)!} dragging={reorder.dragId === id} />
-              ) : null,
+            {reorder.order.map((id) =>
+              byId.has(id) ? <GroupItem key={id} group={byId.get(id)!} dragging={reorder.dragId === id} /> : null,
             )}
-            {groups.length === 0 && dropAt === null && (
+            {groups.length === 0 && (
               <button
                 onClick={() => void newGroup(project.id)}
                 className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
@@ -184,26 +167,7 @@ export function ProjectItem({
             )}
           </div>
         </CollapsibleContent>
-        {/* Folded: the new group shows under the header. */}
-        {dropAt !== null && !project.expanded && (
-          <div className="pt-0.5 pb-1">
-            <NewGroupSlot />
-          </div>
-        )}
       </Collapsible>
-    </div>
-  );
-}
-
-/** Where a tab or window being dragged in will become a new group. */
-function NewGroupSlot() {
-  return (
-    <div
-      data-flip-key={PLACEHOLDER}
-      data-group-placeholder
-      className="flex h-11 items-center rounded-lg border border-dashed border-ring/70 bg-ring/10 px-2 text-[13px] text-foreground animate-in fade-in-0 zoom-in-95 duration-150"
-    >
-      New group
     </div>
   );
 }

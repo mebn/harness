@@ -189,7 +189,6 @@ export function ModelPicker({ providers, provider, session, onChange, lockProvid
 
   const currentModel = provider.models?.find((m) => m.id === model);
   const currentEffort = provider.efforts?.find((o) => o.id === effort);
-  const currentMode = provider.modes?.find((o) => o.id === session.mode);
   const fast = provider.fast && session.fast;
   const fastOff = fast ? fastOffText(session) : undefined;
 
@@ -299,11 +298,6 @@ export function ModelPicker({ providers, provider, session, onChange, lockProvid
         {fast && (
           <span title={fastOff ?? "Fast mode"}>
             <Zap className={cn("size-3.5", fastOff ? "text-amber-500" : "fill-current")} />
-          </span>
-        )}
-        {currentMode && (
-          <span title={currentMode.label}>
-            <ModeIcon mode={currentMode.id} className="size-3.5" />
           </span>
         )}
         <ChevronDown className="size-3.5 opacity-60" />

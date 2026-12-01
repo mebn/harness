@@ -154,7 +154,6 @@ function useActions(close: () => void): Action[] {
   return [
     ...(project
       ? [
-          { id: "new-window", label: "New window", icon: Plus, keys: shortcutLabel("newWindow"), run: run(() => void useGroups.getState().openWindow()) },
           {
             id: "new-group",
             label: `New group in ${project.name}`,

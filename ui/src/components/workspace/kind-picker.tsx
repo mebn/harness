@@ -1,16 +1,16 @@
-import { TAB_KINDS, type ContentKind } from "@/lib/layout-tree";
+import { PANEL_KINDS, type PanelKind } from "@/lib/tabs";
 import { cn } from "@/lib/utils";
 import { KIND_META, TabIcon } from "./tab-meta";
 
 /**
- * The numbered choices shown by a new tab or an empty window: click one, or press its number
- * while the window is focused. Sized by the window it sits in, and scrolls rather than overflowing.
+ * The numbered choices the panel shows for a new tab: click one, or press its number while the
+ * group is shown. Scrolls rather than overflowing.
  */
-export function KindPicker({ focused, onPick }: { focused: boolean; onPick: (kind: ContentKind) => void }) {
+export function KindPicker({ focused, onPick }: { focused: boolean; onPick: (kind: PanelKind) => void }) {
   return (
     <div className="flex h-full overflow-auto">
       <div className="m-auto flex w-full max-w-56 flex-col gap-0.5 p-3">
-        {TAB_KINDS.map((kind, i) => (
+        {PANEL_KINDS.map((kind, i) => (
           <button
             key={kind}
             onClick={() => onPick(kind)}

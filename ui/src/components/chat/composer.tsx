@@ -304,32 +304,26 @@ export function Composer({ session, visible, status, quick, bar, focusKey, onDia
             )}
           </button>
         </div>
-        <div className="flex min-w-0 items-center gap-1 border-t px-1.5 py-1">
-          {bar}
-          <ModelPicker
-            providers={providers}
-            provider={provider}
-            session={session}
-            onChange={(patch) => void update(session.id, patch)}
-            lockProvider={running}
-          />
-          {!quick && (
-            <div className="min-w-0">
-              <LocationPicker session={session} visible={visible} />
-            </div>
-          )}
-          {quick && (
-            <div className="ml-auto shrink-0">
-              <UsageIndicator session={session} />
-            </div>
-          )}
-        </div>
       </div>
-      {!quick && (
-        <div className="mt-1 flex min-h-6 items-center justify-end">
+      {/* Under the box: what the chat runs with and where, and how much of its limits it has used. */}
+      <div className={cn("mt-1 flex min-h-7 min-w-0 items-center gap-1", quick ? "px-1" : "px-0.5")}>
+        {bar}
+        <ModelPicker
+          providers={providers}
+          provider={provider}
+          session={session}
+          onChange={(patch) => void update(session.id, patch)}
+          lockProvider={running}
+        />
+        {!quick && (
+          <div className="min-w-0">
+            <LocationPicker session={session} visible={visible} />
+          </div>
+        )}
+        <div className="ml-auto shrink-0">
           <UsageIndicator session={session} />
         </div>
-      )}
+      </div>
     </div>
   );
 }

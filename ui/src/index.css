@@ -131,32 +131,16 @@
   }
 }
 
-/* Backdrop behind the sidebar, title bar and window cards. */
+/* Backdrop behind the sidebar, title bar and cards. */
 .app-backdrop {
   background: var(--backdrop);
 }
 
-/* Windows and tab contents glide to their new place when the layout changes. */
-.layout-anim {
-  transition:
-    left 180ms cubic-bezier(0.2, 0, 0, 1),
-    top 180ms cubic-bezier(0.2, 0, 0, 1),
-    width 180ms cubic-bezier(0.2, 0, 0, 1),
-    height 180ms cubic-bezier(0.2, 0, 0, 1),
-    opacity 150ms,
-    background-color 150ms;
-}
-/* Off while resizing by hand (it would lag behind the pointer) and before the first layout. */
-.no-anim .layout-anim {
-  transition: none;
-}
-
 /*
- * A window card, on the backdrop like the sidebar and title bar.
- * The focused one is a shade brighter. Windows sit edge to edge, so each draws only
- * its right and bottom border and the line beside the sidebar is the left: every seam is one
- * line. Nothing separates them from the title bar, and the bottom row's border is pushed off
- * the window's edge.
+ * A card (the chat, the panel), on the backdrop like the sidebar and title bar, in the brighter
+ * pane-card-focused shade. Cards sit edge to edge, so each draws only its right and bottom
+ * border and the line beside the sidebar is the left: every seam is one line. The title bar's
+ * own line sits above them, and the bottom border is pushed off the window's edge.
  */
 .pane-card {
   border-color: var(--pane-border);
@@ -249,10 +233,10 @@
 .sidebar-anim {
   transition: width 200ms cubic-bezier(0.2, 0, 0, 1);
 }
+
 .sidebar-pad-anim {
   transition: padding-left 200ms cubic-bezier(0.2, 0, 0, 1);
 }
-
 /*
  * A group or tab that isn't on screen. Its contents have no transitions while hidden: a
  * transition on an inherited property (`transition-all` animates visibility) would otherwise

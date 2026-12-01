@@ -14,7 +14,7 @@ export function ConfirmDialog() {
     const onKey = (e: KeyboardEvent) => {
       const hit = findShortcut(e);
       // A held key repeating doesn't count: the press that opened this would answer it.
-      if (e.repeat || (hit?.id !== "closeTab" && hit?.id !== "closeWindow")) return;
+      if (e.repeat || hit?.id !== "closeTab") return;
       e.preventDefault();
       e.stopPropagation();
       answer(true);

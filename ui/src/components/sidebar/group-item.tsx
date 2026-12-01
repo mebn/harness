@@ -9,20 +9,17 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useGroupTitle } from "@/components/workspace/tab-meta";
-import { panesOf, tabsOf } from "@/lib/layout-tree";
-import { sessionState, strongest } from "@/lib/session-state";
 import { requestCloseGroup } from "@/lib/close-guard";
 import { shortcutLabel } from "@/lib/shortcuts";
 import { timeAgo, useNow } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import { findSession, useApp } from "@/stores/app-store";
-import { useDrag } from "@/stores/drag-store";
-import { groupActivity, sidebarOrder, useGroups, type Group } from "@/stores/group-store";
+import { useApp } from "@/stores/app-store";
+import { groupActivity, groupState, sidebarOrder, useGroups, type Group } from "@/stores/group-store";
 import { useLayout } from "@/stores/layout-store";
 import { ActivityIndicator, STATE_TEXT } from "./activity-indicator";
 import { HoverSwap } from "./hover-swap";
 
-/** A group in the sidebar: name, activity and last use on top, window and tab counts below. */
+/** A group in the sidebar, on one line: name (with its worktree's icon), activity and last use. */
 type Props = {
   group: Group;
   /** Being dragged to a new position. */
@@ -46,22 +43,7 @@ export function GroupItem({ group, dragging }: Props) {
   const renameGroup = useGroups((s) => s.renameGroup);
   const renameSession = useApp((s) => s.renameSession);
   const title = useGroupTitle(group);
-  const tabs = tabsOf(group.root);
-  const windowCount = panesOf(group.root).length;
-  // Second line: "1 window", or "2 windows · 5 tabs" when windows hold several tabs.
-  const summary =
-    `${windowCount} ${windowCount === 1 ? "window" : "windows"}` +
-    (tabs.length > windowCount ? ` · ${tabs.length} tabs` : "");
-  const chats = tabs.filter((t) => t.kind === "chat" && t.sessionId);
-  // The group shows the most urgent state among its chats.
-  const state = useApp((s) =>
-    strongest(
-      chats.map((t) => {
-        const session = findSession(s.tree, t.sessionId!);
-        return session ? sessionState(session, !!s.running[session.id], s.seen[session.id]) : "idle";
-      }),
-    ),
-  );
+  const state = useApp((s) => groupState(group, s.tree, s.running, s.seen));
   const lastActive = useApp((s) => groupActivity(group, s.tree));
   const now = useNow();
 
@@ -74,20 +56,16 @@ export function GroupItem({ group, dragging }: Props) {
     return i >= 0 && i < 9 ? i + 1 : 0;
   });
 
-  // A dragged tab or window hovering this row will move here.
-  const dropTarget = useDrag((s) => s.drag?.target?.kind === "group" && s.drag.target.groupId === group.id);
-
+  // A group named after its chat renames the chat, so search and history agree.
   const rename = (value: string) => {
-    // A group named after its chat renames the chat, so search and history agree.
-    const chat = chats[0];
-    if (!group.title && chat?.sessionId) void renameSession(chat.sessionId, value);
+    if (!group.title) void renameSession(group.sessionId, value);
     else renameGroup(group.id, value);
   };
 
   return (
     <div
       data-flip-key={group.id}
-      data-drop-group={group.id}
+      data-group-row={group.id}
       data-project={group.projectId}
       className={cn("relative rounded-lg", dragging && "z-20 bg-(--backdrop) shadow-lg ring-1 ring-sidebar-border")}
     >
@@ -100,63 +78,49 @@ export function GroupItem({ group, dragging }: Props) {
         }}
         onDoubleClick={() => setEditing(true)}
         className={cn(
-          "group flex cursor-default rounded-lg px-2 py-1.5 text-[13px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+          "group flex h-8 cursor-default items-center gap-1.5 rounded-lg px-2 text-[13px] text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
           active && "bg-sidebar-accent text-sidebar-accent-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)]",
-          dropTarget && "bg-ring/15 text-foreground ring-1 ring-ring/60",
         )}
       >
-        <div className="min-w-0 flex-1">
-          <div className="flex h-5 items-center gap-1.5">
-            {editing ? (
-              <InlineEdit
-                value={title}
-                onSubmit={(v) => {
-                  stopEditing();
-                  rename(v);
-                }}
-                onCancel={stopEditing}
-              />
-            ) : (
-              <span className={cn("flex-1 truncate", STATE_TEXT[state])}>{title}</span>
-            )}
-            {/* Activity sits on the right so titles stay flush with the workspace header. */}
-            <ActivityIndicator state={state} />
-            {number > 0 ? (
-              <kbd className="rounded border bg-background/70 px-1 font-sans text-[10px] text-muted-foreground">{number}</kbd>
-            ) : (
-              <HoverSwap idle={timeAgo(lastActive, now)}>
-                <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
-                  <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                    <button aria-label="Group options" className="rounded p-0.5 text-muted-foreground hover:text-foreground">
-                      <MoreHorizontal className="size-3.5" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-52" onClick={(e) => e.stopPropagation()}>
-                    <DropdownMenuItem onSelect={() => setEditing(true)}>
-                      Rename
-                      <DropdownMenuShortcut>{shortcutLabel("renameGroup")}</DropdownMenuShortcut>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => void requestCloseGroup(group.id)}>
-                      Close group
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </HoverSwap>
-            )}
-          </div>
-          <div className="flex items-center gap-1 text-[11px] leading-4 text-muted-foreground/70">
-            <span className="shrink-0">{summary}</span>
-            {group.worktree && (
-              <>
-                <span aria-hidden>·</span>
-                <span title={`Worktree: ${group.worktree}`} className="flex min-w-0 items-center gap-0.5">
-                  <GitBranch className="size-3 shrink-0" />
-                  <span className="truncate">{group.worktree}</span>
-                </span>
-              </>
-            )}
-          </div>
-        </div>
+        {group.worktree && (
+          <span title={`Worktree: ${group.worktree}`} className="shrink-0 text-muted-foreground/70">
+            <GitBranch className="size-3.5" />
+          </span>
+        )}
+        {editing ? (
+          <InlineEdit
+            value={title}
+            onSubmit={(v) => {
+              stopEditing();
+              rename(v);
+            }}
+            onCancel={stopEditing}
+          />
+        ) : (
+          <span className={cn("min-w-0 flex-1 truncate", STATE_TEXT[state])}>{title}</span>
+        )}
+        {/* Activity sits on the right so titles stay flush with the workspace header. */}
+        <ActivityIndicator state={state} />
+        {number > 0 ? (
+          <kbd className="rounded border bg-background/70 px-1 font-sans text-[10px] text-muted-foreground">{number}</kbd>
+        ) : (
+          <HoverSwap idle={timeAgo(lastActive, now)}>
+            <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+              <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                <button aria-label="Group options" className="rounded p-0.5 text-muted-foreground hover:text-foreground">
+                  <MoreHorizontal className="size-3.5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-52" onClick={(e) => e.stopPropagation()}>
+                <DropdownMenuItem onSelect={() => setEditing(true)}>
+                  Rename
+                  <DropdownMenuShortcut>{shortcutLabel("renameGroup")}</DropdownMenuShortcut>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void requestCloseGroup(group.id)}>Close group</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </HoverSwap>
+        )}
       </div>
     </div>
   );

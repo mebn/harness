@@ -3,17 +3,14 @@ import {
   Bot,
   CornerDownRight,
   Keyboard,
-  LayoutGrid,
   ListPlus,
   MessageSquare,
   Minus,
   Monitor,
-  PanelTop,
   Moon,
   Palette,
   Plus,
   RotateCcw,
-  Square,
   Sun,
   Type,
   type LucideIcon,
@@ -33,15 +30,7 @@ import {
   useShortcuts,
   type Shortcut,
 } from "@/lib/shortcuts";
-import {
-  SPLIT_STRATEGIES,
-  TAB_KINDS,
-  computeLayout,
-  newPane,
-  placeNewPane,
-  type LayoutNode,
-  type SplitStrategy,
-} from "@/lib/layout-tree";
+import { CONTENT_KINDS } from "@/lib/tabs";
 import { Browser, HotkeyService, type HotkeyInfo } from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
@@ -56,17 +45,6 @@ const CATEGORIES: Category[] = [
   { id: "appearance", label: "Appearance", icon: Palette, render: () => <Appearance /> },
   { id: "chat", label: "Chat", icon: MessageSquare, render: () => <ChatSettings /> },
   { id: "agents", label: "Agents & models", icon: Bot, render: () => <AgentsSettings /> },
-  {
-    id: "windows",
-    label: "Windows",
-    icon: LayoutGrid,
-    render: () => (
-      <>
-        <TabsSetting />
-        <SplitStrategyPicker />
-      </>
-    ),
-  },
   { id: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, render: () => <ShortcutsTable /> },
   { id: "system", label: "System", icon: Monitor, render: () => <MachineInfo /> },
 ];
@@ -227,7 +205,7 @@ function TextSizes() {
           onChange={setUiSize}
           onReset={() => setUiSize(UI_FONT_META.def)}
         />
-        {TAB_KINDS.map((kind, i) => {
+        {CONTENT_KINDS.map((kind, i) => {
           const meta = FONT_META[kind];
           return (
             <SizeRow
@@ -299,97 +277,6 @@ function SizeRow({
         <RotateCcw className="size-3.5" />
       </button>
     </div>
-  );
-}
-
-// ---- windows ----
-
-const PREVIEW = { width: 120, height: 76, gap: 3 };
-
-/** Four windows opened one after another with a strategy, each new one focused. */
-function previewLayout(strategy: SplitStrategy) {
-  let root: LayoutNode = newPane([{ id: "t0", kind: "chat" }], "p0");
-  let focused: string | null = "p0";
-  for (let i = 1; i < 4; i++) {
-    const placed = placeNewPane(root, newPane([{ id: `t${i}`, kind: "chat" }], `p${i}`), {
-      strategy,
-      width: PREVIEW.width,
-      height: PREVIEW.height,
-      focused,
-      gap: PREVIEW.gap,
-    });
-    root = placed.root;
-    focused = placed.focus;
-  }
-  return computeLayout(root, { left: 0, top: 0, width: PREVIEW.width, height: PREVIEW.height }, PREVIEW.gap).panes;
-}
-
-const TAB_MODES: { id: "shown" | "hidden"; label: string; icon: LucideIcon }[] = [
-  { id: "shown", label: "Shown", icon: PanelTop },
-  { id: "hidden", label: "Hidden", icon: Square },
-];
-
-function TabsSetting() {
-  const show = useSettings((s) => s.showTabs);
-  const setShow = useSettings((s) => s.setShowTabs);
-  return (
-    <Section title="Tabs">
-      <Segmented value={show ? "shown" : "hidden"} options={TAB_MODES} onChange={(v) => setShow(v === "shown")} />
-      <p className="text-xs text-muted-foreground">
-        {show
-          ? "Each window has a header with its tabs; files and subagents open as tabs in the focused window."
-          : "Windows have no header and show one thing each; files, subagents and new tabs open in a window of their own."}
-      </p>
-    </Section>
-  );
-}
-
-function SplitStrategyPicker() {
-  const current = useSettings((s) => s.splitStrategy);
-  const setStrategy = useSettings((s) => s.setSplitStrategy);
-  return (
-    <Section title="Where new windows open">
-    <div role="radiogroup" className="grid gap-2">
-      {SPLIT_STRATEGIES.map((s) => {
-        const rects = previewLayout(s.id);
-        const selected = s.id === current;
-        return (
-          <button
-            key={s.id}
-            role="radio"
-            aria-checked={selected}
-            onClick={() => setStrategy(s.id)}
-            className={cn(
-              "flex items-center gap-4 rounded-xl border p-3 text-left hover:bg-accent/50",
-              selected && "border-ring bg-accent/60 ring-2 ring-ring/25",
-            )}
-          >
-            <div className="relative shrink-0 rounded-md bg-muted" style={{ width: PREVIEW.width, height: PREVIEW.height }}>
-              {Object.entries(rects).map(([id, r]) => (
-                <div
-                  key={id}
-                  className={cn(
-                    "absolute flex items-center justify-center rounded-[3px] border text-[9px] text-muted-foreground",
-                    id === "p0" ? "bg-background" : "bg-background/70",
-                  )}
-                  style={r}
-                >
-                  {Number(id.slice(1)) + 1}
-                </div>
-              ))}
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                {s.label}
-                {s.id === "dwindle" && <span className="text-xs font-normal text-muted-foreground">Default</span>}
-              </div>
-              <p className="mt-0.5 text-xs text-muted-foreground">{s.description}</p>
-            </div>
-          </button>
-        );
-      })}
-    </div>
-    </Section>
   );
 }
 

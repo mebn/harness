@@ -2,6 +2,11 @@ import { create } from "zustand";
 import { storage } from "@/lib/storage";
 
 const SIDEBAR_KEY = "harness.sidebarOpen";
+const PANEL_KEY = "harness.panelOpen";
+const PANEL_WIDTH_KEY = "harness.panelWidth";
+/** The right panel's narrowest width (px). How wide it can get depends on the window (see GroupView). */
+const PANEL_MIN = 280;
+const clampPanel = (w: number) => Math.max(PANEL_MIN, Math.round(w));
 const NOTICE_MS = 1800;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -22,6 +27,12 @@ type LayoutState = {
   /** Answers the open question. */
   answer: (yes: boolean) => void;
   sidebarOpen: boolean;
+  /** The right panel (terminals, browser, changes, files) is shown. */
+  panelOpen: boolean;
+  /** The right panel's width (px). */
+  panelWidth: number;
+  /** Sets the width; `save` stores it (once a drag ends). */
+  setPanelWidth: (width: number, save?: boolean) => void;
   searchOpen: boolean;
   /** The file finder ("files") or text search ("text"), or null when closed. */
   fileSearch: "files" | "text" | null;
@@ -37,6 +48,8 @@ type LayoutState = {
   notify: (message: string) => void;
   setSidebarOpen: (open: boolean) => void;
   toggleSidebar: () => void;
+  setPanelOpen: (open: boolean) => void;
+  togglePanel: () => void;
   setSearchOpen: (open: boolean) => void;
   setFileSearch: (mode: "files" | "text" | null) => void;
   setSettingsOpen: (open: boolean, category?: string) => void;
@@ -58,6 +71,13 @@ export const useLayout = create<LayoutState>((set, get) => ({
     q?.resolve(yes);
   },
   sidebarOpen: storage.get(SIDEBAR_KEY) !== "false",
+  panelOpen: storage.get(PANEL_KEY) === "true",
+  panelWidth: clampPanel(Number(storage.get(PANEL_WIDTH_KEY)) || 520),
+  setPanelWidth: (width, save) => {
+    const panelWidth = clampPanel(width);
+    if (save) storage.set(PANEL_WIDTH_KEY, String(panelWidth));
+    if (panelWidth !== get().panelWidth) set({ panelWidth });
+  },
   searchOpen: false,
   fileSearch: null,
   settingsOpen: false,
@@ -75,6 +95,12 @@ export const useLayout = create<LayoutState>((set, get) => ({
     set({ sidebarOpen });
   },
   toggleSidebar: () => get().setSidebarOpen(!get().sidebarOpen),
+  setPanelOpen: (panelOpen) => {
+    if (get().panelOpen === panelOpen) return;
+    storage.set(PANEL_KEY, String(panelOpen));
+    set({ panelOpen });
+  },
+  togglePanel: () => get().setPanelOpen(!get().panelOpen),
   setSearchOpen: (searchOpen) => set({ searchOpen }),
   setFileSearch: (fileSearch) => set({ fileSearch }),
   setSettingsOpen: (settingsOpen, settingsCategory) => set({ settingsOpen, settingsCategory }),

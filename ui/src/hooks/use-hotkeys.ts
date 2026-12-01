@@ -1,84 +1,56 @@
 import { useEffect } from "react";
-import { TAB_KINDS, findPane, panesOf, sizeKind } from "@/lib/layout-tree";
-import { requestCloseGroup, requestClosePane, requestCloseTab } from "@/lib/close-guard";
+import { PANEL_KINDS, sizeKind, type ContentKind } from "@/lib/tabs";
+import { requestCloseTab } from "@/lib/close-guard";
 import { findShortcut, isMac, useShortcuts, type ShortcutId } from "@/lib/shortcuts";
 import { closeInTab } from "@/lib/tab-close";
 import { useGroups } from "@/stores/group-store";
 import { useLayout } from "@/stores/layout-store";
-import { useDrag } from "@/stores/drag-store";
 import { useSettings } from "@/stores/settings-store";
 
 /** How long ⌘/Ctrl must be held alone before the sidebar shows group numbers. */
 const MOD_HINT_DELAY_MS = 350;
 
+/** What has the keyboard: a panel tab (by its content) or else the chat. */
+function focusedKind(): ContentKind {
+  const groups = useGroups.getState();
+  const group = groups.groups.find((g) => g.id === groups.activeId);
+  const tabId = document.activeElement?.closest<HTMLElement>("[data-tab-content]")?.dataset.tabContent;
+  const tab = tabId ? group?.tabs.find((t) => t.id === tabId) : undefined;
+  return tab ? sizeKind(tab.kind) : "chat";
+}
+
 function run(id: ShortcutId, index: number) {
   const layout = useLayout.getState();
   const groups = useGroups.getState();
   const group = groups.groups.find((g) => g.id === groups.activeId);
-  const pane = group && findPane(group.root, group.focused);
-
-  // Closing the last, empty window of a group closes the group. Running chats and commands ask first.
-  const closeWindow = () => {
-    if (!group || !pane) return;
-    if (panesOf(group.root).length === 1 && pane.tabs.length === 0) return void requestCloseGroup(group.id);
-    void requestClosePane(group.id, pane.id);
-  };
-
-  // Text size follows the kind of tab in the focused window.
-  const activeKind = pane?.tabs.find((t) => t.id === pane.active)?.kind;
-  const focusedKind = activeKind && sizeKind(activeKind);
+  // Tab shortcuts act on the panel's shown tab, and only while the panel is open.
+  const tabId = layout.panelOpen ? group?.activeTab : null;
 
   switch (id) {
     case "zoomIn":
-      return focusedKind && useSettings.getState().zoom(focusedKind, 1);
+      return useSettings.getState().zoom(focusedKind(), 1);
     case "zoomOut":
-      return focusedKind && useSettings.getState().zoom(focusedKind, -1);
+      return useSettings.getState().zoom(focusedKind(), -1);
     case "zoomReset":
-      return focusedKind && useSettings.getState().resetFontSize(focusedKind);
-    // New windows open empty, showing 1–5 to choose what goes in them.
-    case "newWindow":
-      return void groups.openWindow();
+      return useSettings.getState().resetFontSize(focusedKind());
+    case "togglePanel":
+      return layout.togglePanel();
+    // A new tab shows 1–4 to choose what goes in it. Focus leaves any text field (the chat's
+    // input), or the number keys would type there instead of picking.
     case "newTab":
-      return group && pane && void groups.addTab(group.id, pane.id);
-    case "splitRight":
-      return group && pane && void groups.split(group.id, pane.id, "right");
-    case "splitDown":
-      return group && pane && void groups.split(group.id, pane.id, "bottom");
+      if (!group) return;
+      (document.activeElement as HTMLElement | null)?.blur();
+      return groups.showNewTab(group.id);
     case "newGroup":
-      return group && void groups.newGroup(group.projectId);
-    case "maximize":
-      return group && pane && groups.toggleMaximize(group.id, pane.id);
+      return group && void groups.newGroup(group.projectId, group.worktree);
     case "closeTab":
       // The tab may close something of its own first (a file open in the explorer).
-      if (pane?.active && closeInTab(pane.active)) return;
-      // The last tab of a group's only window takes the (then empty) group with it.
-      if (group && pane?.active && panesOf(group.root).length === 1 && pane.tabs.length === 1) {
-        return void requestCloseGroup(group.id);
-      }
-      if (group && pane?.active) return void requestCloseTab(group.id, pane.active);
-      return closeWindow();
-    case "closeWindow":
-      return closeWindow();
+      if (!group || !tabId || closeInTab(tabId)) return;
+      return void requestCloseTab(group.id, tabId);
     case "nextTab":
       return groups.cycleTab(1);
     case "prevTab":
       return groups.cycleTab(-1);
-    case "focusLeft":
-      return groups.focusDirection("left");
-    case "focusRight":
-      return groups.focusDirection("right");
-    case "focusUp":
-      return groups.focusDirection("up");
-    case "focusDown":
-      return groups.focusDirection("down");
-    case "moveLeft":
-      return groups.moveDirection("left");
-    case "moveRight":
-      return groups.moveDirection("right");
-    case "moveUp":
-      return groups.moveDirection("up");
-    case "moveDown":
-      return groups.moveDirection("down");
     case "goToGroup":
       return groups.goToGroup(index);
     case "nextGroup":
@@ -109,22 +81,18 @@ function isTextEntry(el: Element | null): boolean {
   return (el as HTMLElement).isContentEditable || !!el.closest(".xterm");
 }
 
-/** 1–5 typed while the focused window shows the choices (a new tab, or empty) picks one. */
-function fillEmptyWindow(e: KeyboardEvent): boolean {
+/** 1–4 typed while the panel shows the new-tab choices picks one. */
+function pickNewTab(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
   const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-  const kind = digit && TAB_KINDS[Number(digit[1]) - 1];
-  if (!kind || document.querySelector("[role=dialog]")) return false;
-  // Typing in a tab elsewhere is stale once an empty window is focused; other inputs (sidebar
-  // rename, search) keep their keys.
-  const el = document.activeElement;
-  if (isTextEntry(el) && !el?.closest("[data-tab-content]")) return false;
+  const kind = digit && PANEL_KINDS[Number(digit[1]) - 1];
+  if (!kind || document.querySelector("[role=dialog]") || !useLayout.getState().panelOpen) return false;
+  // Typing anywhere (the chat's input, a rename) keeps its keys.
+  if (isTextEntry(document.activeElement)) return false;
   const groups = useGroups.getState();
   const group = groups.groups.find((g) => g.id === groups.activeId);
-  const pane = group && findPane(group.root, group.focused);
-  const placeholder = pane?.tabs.find((t) => t.id === pane.active)?.kind === "new";
-  if (!group || !pane || (pane.tabs.length > 0 && !placeholder)) return false;
-  void groups.fillTab(group.id, pane.id, kind);
+  if (!group || group.activeTab !== null) return false;
+  groups.addTab(group.id, kind);
   return true;
 }
 
@@ -147,8 +115,8 @@ export function useHotkeys() {
       }
       clearHint();
 
-      if (useShortcuts.getState().recording || useDrag.getState().drag) return;
-      if (fillEmptyWindow(e)) {
+      if (useShortcuts.getState().recording) return;
+      if (pickNewTab(e)) {
         e.preventDefault();
         e.stopPropagation();
         return;

@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, File, Folder, FolderTree } from "lucide-react";
-import { pressIntoGroup } from "@/components/workspace/group-view";
 import { FileService, type FileEntry, type GitStatus } from "@/lib/backend";
-import { uid } from "@/lib/layout-tree";
 import { onCloseInTab } from "@/lib/tab-close";
 import { cn } from "@/lib/utils";
 import { useGitStatus } from "@/stores/git-store";
@@ -48,14 +46,6 @@ const closeFile = (cur: OpenTabs, path: string): OpenTabs => {
 };
 
 const parentOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
-
-/**
- * Starts dragging a file out of the explorer; dropped in the group's layout it becomes a tab
- * of its own. A press that doesn't move stays a click.
- */
-function dragFileOut(groupId: string, path: string, e: React.PointerEvent, onDrop?: () => void) {
-  pressIntoGroup(groupId, e, { kind: "new", tab: { id: uid("tab"), kind: "file", path } }, path.split("/").pop()!, "file", onDrop);
-}
 
 /** Live file tree for a project (or worktree) plus open files as tabs (like editor tabs). */
 export function FileExplorer({
@@ -192,8 +182,6 @@ export function FileExplorer({
         active={tabs.active}
         onSelect={(id) => setTabs({ ...tabs, active: id })}
         onClose={close}
-        // A file tab dragged out moves to its own tab in the group.
-        onTabPointerDown={(id, e) => id !== TREE && dragFileOut(groupId, id, e, () => close(id))}
       />
       <div className="relative min-h-0 flex-1">
         <div ref={treeRef} role="tree" className={cn("absolute inset-0 overflow-auto py-1", tabs.active !== TREE && "invisible")}>
@@ -215,7 +203,6 @@ export function FileExplorer({
                   if (item.entry.isDir) toggle(item.entry.path);
                   else open(item.entry.path);
                 }}
-                onPointerDown={item.entry.isDir ? undefined : (e) => dragFileOut(groupId, item.entry.path, e)}
               />
             ),
           )}
@@ -361,7 +348,6 @@ function TreeRow({
   selected,
   deco,
   onClick,
-  onPointerDown,
 }: {
   entry: FileEntry;
   depth: number;
@@ -369,7 +355,6 @@ function TreeRow({
   selected: boolean;
   deco?: Decoration;
   onClick: () => void;
-  onPointerDown?: (e: React.PointerEvent) => void;
 }) {
   return (
     <div
@@ -378,7 +363,6 @@ function TreeRow({
       aria-expanded={entry.isDir ? open : undefined}
       data-path={entry.path}
       onClick={onClick}
-      onPointerDown={onPointerDown}
       style={{ paddingLeft: 8 + depth * 12 }}
       className={cn(
         "flex h-6 cursor-default items-center gap-1.5 pr-2 text-xs",

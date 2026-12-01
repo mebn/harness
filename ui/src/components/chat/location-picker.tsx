@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
 import { useGitStatus } from "@/stores/git-store";
 import { useGroups } from "@/stores/group-store";
-import { tabsOf } from "@/lib/layout-tree";
 import { useLayout } from "@/stores/layout-store";
 
 /**
@@ -25,7 +24,7 @@ export function LocationPicker({ session, visible }: { session: Session; visible
         (n.sessions ?? []).some((x) => (x.worktree || "") === (session.worktree || "") && s.running[x.id]),
     ),
   );
-  const group = useGroups((s) => s.groups.find((g) => tabsOf(g.root).some((t) => t.sessionId === session.id)));
+  const group = useGroups((s) => s.groups.find((g) => g.sessionId === session.id));
 
   const [open, setOpen] = useState(false);
   const [creatingWorktree, setCreatingWorktree] = useState(false);

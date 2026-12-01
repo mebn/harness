@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
-import { FolderPlus, PanelLeft, Plus } from "lucide-react";
+import { FolderPlus, PanelLeft, PanelRight, Plus } from "lucide-react";
 import { IconButton } from "@/components/common/icon-button";
 import { ProjectSidebar } from "@/components/sidebar/project-sidebar";
 import { Button } from "@/components/ui/button";
 import { GroupView } from "@/components/workspace/group-view";
-import { TabLayer } from "@/components/workspace/tab-layer";
 import { Breadcrumb } from "./breadcrumb";
 import { useAddWorkspace } from "@/components/sidebar/project-sidebar";
 import { storage } from "@/lib/storage";
@@ -32,10 +31,7 @@ const CLOSE_WIDTH = 120;
 
 const clampWidth = (w: number) => Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, w));
 
-/**
- * The sidebar's width: saved after a drag, and animated when it opens or closes. Windows are
- * laid out in percentages of their area, so they follow the slide without lagging.
- */
+/** The sidebar's width: saved after a drag, and animated when it opens or closes. */
 function useSidebar() {
   const open = useLayout((s) => s.sidebarOpen);
   const setOpen = useLayout((s) => s.setSidebarOpen);
@@ -76,7 +72,7 @@ function useSidebar() {
   return { open, width, dragging, onPointerDown };
 }
 
-/** Workspaces and groups on the left; the active group's windows floating on the backdrop. */
+/** Workspaces and groups on the left; the active group's chat in the middle and its panel on the right. */
 export function AppShell() {
   const sidebar = useSidebar();
 
@@ -104,7 +100,7 @@ export function AppShell() {
       />
       <div className="flex h-full min-w-[320px] flex-1 flex-col border-l border-(--pane-border)">
         <TopBar />
-        {/* 1px taller than the window, so the bottom windows' bottom border falls off its edge. */}
+        {/* 1px taller than the window, so the cards' bottom border falls off its edge. */}
         <div className="-mb-px min-h-0 flex-1 overflow-hidden">
           <GroupStack />
         </div>
@@ -131,9 +127,8 @@ function GroupStack() {
   }, [groups, activeId]);
 
   const active = groups.find((g) => g.id === activeId);
-  // The active group counts as mounted right away, so a tab moved into it is never dropped.
+  // The active group counts as mounted right away.
   const mounted = activeId && !visited.includes(activeId) ? [...visited, activeId] : visited;
-  const mountedGroups = mounted.map((id) => groups.find((g) => g.id === id)).filter((g) => !!g);
 
   return (
     <div className="relative h-full overflow-hidden">
@@ -146,8 +141,6 @@ function GroupStack() {
           </div>
         );
       })}
-      {/* Tab contents for every mounted group, above the window cards. */}
-      <TabLayer groups={mountedGroups} activeId={activeId} />
       {!active && <EmptyState />}
     </div>
   );
@@ -176,15 +169,18 @@ function EmptyState() {
 function TopBar() {
   const toggleSidebar = useLayout((s) => s.toggleSidebar);
   const sidebarOpen = useLayout((s) => s.sidebarOpen);
+  const togglePanel = useLayout((s) => s.togglePanel);
+  const panelOpen = useLayout((s) => s.panelOpen);
   const isMac = useMacTitleBar();
   const customControls = useCustomTitleBar();
   return (
-    // Part of the window's title bar: draggable, and padded around OS/window controls.
+    // Part of the window's title bar, with a line under it across the chat and the panel:
+    // draggable, and padded around OS/window controls.
     <header
       onDoubleClick={onTitleBarDoubleClick}
       // The room left for the traffic lights eases in step with the sidebar's width, so the
       // header's buttons never pass under them while it opens or closes.
-      className="sidebar-pad-anim flex h-11 shrink-0 items-center gap-1 bg-(--titlebar) px-1"
+      className="sidebar-pad-anim flex h-11 shrink-0 items-center gap-1 border-b border-(--pane-border) bg-(--titlebar) px-1"
       style={{
         ...dragStyle,
         height: isMac ? MAC_TITLE_BAR_HEIGHT : undefined,
@@ -197,12 +193,12 @@ function TopBar() {
       </IconButton>
       <Breadcrumb />
       <IconButton
-        label={`New window (${shortcutLabel("newWindow")})`}
-        onClick={() => void useGroups.getState().openWindow()}
+        label={`${panelOpen ? "Hide" : "Show"} panel (${shortcutLabel("togglePanel")})`}
+        onClick={togglePanel}
         className="ml-auto"
         style={noDragStyle}
       >
-        <Plus />
+        <PanelRight />
       </IconButton>
     </header>
   );

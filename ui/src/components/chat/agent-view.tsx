@@ -11,10 +11,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { Message, Part } from "@/lib/backend";
-import { tabsOf } from "@/lib/layout-tree";
 import { cn } from "@/lib/utils";
 import { findSession, useApp } from "@/stores/app-store";
-import { useGroups } from "@/stores/group-store";
 import { agentLabel, duration, Elapsed, formatDuration, isAgentPart, summary } from "./agent-call";
 import { settleStale } from "./chat-view";
 import { ToolCall, toolArgs } from "./tool-call";
@@ -102,11 +100,6 @@ export function AgentTab({
   }, [sessionId, loaded, loadMessages]);
   const shown = useMemo(() => settleStale(loaded ?? EMPTY, running), [loaded, running]);
   const entry = useMemo(() => collectAgents(shown).find((a) => a.part.toolId === agentId), [shown, agentId]);
-  // The chat it belongs to, when that's open in this group.
-  const chatTab = useGroups((s) => {
-    const g = s.groups.find((x) => x.id === groupId);
-    return g ? tabsOf(g.root).find((t) => t.kind === "chat" && t.sessionId === sessionId)?.id : undefined;
-  });
 
   return (
     <div className="flex h-full min-w-0 flex-col border-t-2 border-sky-500/70 bg-sky-500/[0.04]">
@@ -117,17 +110,7 @@ export function AgentTab({
             Subagent
           </span>
           <span className="min-w-0 truncate">
-            of{" "}
-            {chatTab ? (
-              <button
-                className="font-medium text-foreground/80 hover:underline"
-                onClick={() => useGroups.getState().selectTab(groupId, chatTab)}
-              >
-                {chatTitle}
-              </button>
-            ) : (
-              <span className="font-medium text-foreground/80">{chatTitle}</span>
-            )}
+            of <span className="font-medium text-foreground/80">{chatTitle}</span>
           </span>
         </div>
         {entry && <AgentHeading entry={entry} />}
