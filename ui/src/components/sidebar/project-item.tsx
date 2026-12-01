@@ -21,7 +21,7 @@ import { canElevate, moveGroupTo, useGroups, type Group } from "@/stores/group-s
 import { ActivityIndicator, STATE_TEXT } from "./activity-indicator";
 import { HoverSwap } from "./hover-swap";
 import { GroupItem } from "./group-item";
-import { useLiveReorder } from "./use-live-reorder";
+import { useLiveReorder } from "@/hooks/use-live-reorder";
 
 export function ProjectItem({
   node,

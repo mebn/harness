@@ -1,6 +1,7 @@
 import { memo, useRef, useState } from "react";
 import { Plus, RotateCw, ShieldCheck, ShieldOff, X } from "lucide-react";
 import { AgentTab } from "@/components/chat/agent-view";
+import { useLiveReorder } from "@/hooks/use-live-reorder";
 import { ChatView } from "@/components/chat/chat-view";
 import { BrowserView } from "@/components/panel/browser-view";
 import { FileExplorer, FileTab } from "@/components/panel/file-explorer";
@@ -135,12 +136,28 @@ function Panel({ group, active }: { group: Group; active: boolean }) {
 
 function PanelHeader({ group }: { group: Group }) {
   const picking = group.activeTab === null;
+  // Tabs are reordered by dragging them sideways; their close buttons aren't handles.
+  const reorder = useLiveReorder({
+    ids: group.tabs.map((t) => t.id),
+    pick: (target) => (target.closest("button") ? null : (target.closest<HTMLElement>("[data-flip-key]")?.dataset.flipKey ?? null)),
+    onDrop: (id, index) => useGroups.getState().moveTab(group.id, id, index),
+    axis: "x",
+  });
+  const byId = new Map(group.tabs.map((t) => [t.id, t]));
   return (
     <div className="flex shrink-0 items-center gap-1 pr-1.5 pl-2" style={{ height: HEADER }}>
-      <div role="tablist" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
-        {group.tabs.map((tab) => (
-          <TabButton key={tab.id} tab={tab} group={group} selected={group.activeTab === tab.id} />
-        ))}
+      <div
+        ref={reorder.listRef}
+        role="tablist"
+        onPointerDown={reorder.onPointerDown}
+        className="relative flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]"
+      >
+        {reorder.order.map((id) => {
+          const tab = byId.get(id);
+          return tab ? (
+            <TabButton key={id} tab={tab} group={group} selected={group.activeTab === id} dragging={reorder.dragId === id} />
+          ) : null;
+        })}
         <HeaderButton
           label={`New tab (${shortcutLabel("newTab")})`}
           onClick={() => useGroups.getState().showNewTab(group.id)}
@@ -183,13 +200,14 @@ function HeaderButton({
   );
 }
 
-function TabButton({ tab, group, selected }: { tab: Tab; group: Group; selected: boolean }) {
+function TabButton({ tab, group, selected, dragging }: { tab: Tab; group: Group; selected: boolean; dragging: boolean }) {
   const label = useTabLabel(tab);
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <div
       role="tab"
+      data-flip-key={tab.id}
       aria-selected={selected}
       title={label}
       onContextMenu={(e) => {
@@ -203,6 +221,8 @@ function TabButton({ tab, group, selected }: { tab: Tab; group: Group; selected:
         selected
           ? "bg-foreground/[0.07] font-medium text-foreground"
           : "text-muted-foreground hover:bg-foreground/[0.04] hover:text-foreground",
+        // Lifted above the others while dragged.
+        dragging && "z-10 bg-(--pane-focused) shadow-md ring-1 ring-(--pane-border)",
       )}
     >
       {/* The icon swaps for the close button on hover. */}

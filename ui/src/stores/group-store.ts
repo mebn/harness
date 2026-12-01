@@ -247,6 +247,8 @@ type GroupState = {
   /** Adds a panel tab of a kind and shows it. */
   addTab: (groupId: string, kind: PanelKind) => void;
   closeTab: (groupId: string, tabId: string) => void;
+  /** Puts a panel tab at `index` among the group's other tabs. */
+  moveTab: (groupId: string, tabId: string, index: number) => void;
   setTabUrl: (groupId: string, tabId: string, url: string) => void;
   /** Starts a terminal tab's shell again, as administrator or not. */
   restartTerminal: (groupId: string, tabId: string, admin: boolean) => void;
@@ -408,6 +410,15 @@ export const useGroups = create<GroupState>((set, get) => {
         // The tab beside the closed one comes to the front.
         const activeTab = g.activeTab === tabId ? (tabs[Math.min(i, tabs.length - 1)]?.id ?? null) : g.activeTab;
         return { ...g, tabs, activeTab };
+      }),
+
+    moveTab: (groupId, tabId, index) =>
+      edit(groupId, (g) => {
+        const tab = g.tabs.find((t) => t.id === tabId);
+        if (!tab) return g;
+        const tabs = g.tabs.filter((t) => t.id !== tabId);
+        tabs.splice(Math.max(0, Math.min(index, tabs.length)), 0, tab);
+        return { ...g, tabs };
       }),
 
     setTabUrl: (groupId, tabId, url) =>

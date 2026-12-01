@@ -17,7 +17,7 @@ import { useLayout } from "@/stores/layout-store";
 import { moveProjectTo, useGroups, useSidebarOrder } from "@/stores/group-store";
 import { SORT_LABELS, useSort, type SortMode } from "@/stores/sort-store";
 import { ProjectItem } from "./project-item";
-import { useLiveReorder } from "./use-live-reorder";
+import { useLiveReorder } from "@/hooks/use-live-reorder";
 
 const RECENT_LIMIT = 5;
 

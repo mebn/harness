@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { currentShift, slideFrom, useFlip } from "@/hooks/use-flip";
+import { currentShift, offsetOf, sizeOf, slideFrom, useFlip, type Axis } from "@/hooks/use-flip";
 
 /** Pointer travel before a press becomes a drag. */
 const THRESHOLD = 4;
@@ -11,6 +11,8 @@ type Options = {
   pick: (target: HTMLElement) => string | null;
   /** Called when a drag ends somewhere new: `index` is the item's place among the others. */
   onDrop: (id: string, index: number) => void;
+  /** "y" (default) for a list dragged up and down, "x" for a row (tabs) dragged sideways. */
+  axis?: Axis;
 };
 
 /** `ids` with `id` moved to `index` among the others. */
@@ -21,19 +23,19 @@ export function moveTo(ids: string[], id: string, index: number): string[] {
 }
 
 /**
- * Drag items of a list up and down. The list reorders live while dragging (the others slide
+ * Drag items of a list along its axis. The list reorders live while dragging (the others slide
  * out of the way) and the dragged item follows the pointer. A press without movement stays a
  * click. Items are the list's direct children with `data-flip-key={id}`; the list must be
  * position: relative.
  */
-export function useLiveReorder({ ids, pick, onDrop }: Options) {
+export function useLiveReorder({ ids, pick, onDrop, axis = "y" }: Options) {
   const listRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ id: string; index: number } | null>(null);
-  // Where the dragged item is held: the pointer's y in the list, and where on the item it grabbed.
-  const held = useRef<{ id: string; grab: number; y: number } | null>(null);
+  // Where the dragged item is held: the pointer's place in the list, and where on the item it grabbed.
+  const held = useRef<{ id: string; grab: number; at: number } | null>(null);
 
   const order = useMemo(() => (drag ? moveTo(ids, drag.id, drag.index) : ids), [ids, drag]);
-  useFlip(listRef, order.join("\n"), drag?.id);
+  useFlip(listRef, order.join("\n"), drag?.id, axis);
 
   const itemEl = (id: string) =>
     listRef.current?.querySelector<HTMLElement>(`:scope > [data-flip-key="${CSS.escape(id)}"]`) ?? null;
@@ -44,8 +46,9 @@ export function useLiveReorder({ ids, pick, onDrop }: Options) {
     const list = listRef.current;
     const el = h && itemEl(h.id);
     if (!h || !list || !el) return;
-    const top = Math.max(0, Math.min(h.y - h.grab, list.offsetHeight - el.offsetHeight));
-    el.style.transform = `translateY(${top - el.offsetTop}px)`;
+    const length = axis === "x" ? list.scrollWidth : list.offsetHeight;
+    const pos = Math.max(0, Math.min(h.at - h.grab, length - sizeOf(el, axis)));
+    el.style.transform = `translate${axis.toUpperCase()}(${pos - offsetOf(el, axis)}px)`;
   };
   // Its place in the list changes as the order does; keep it under the pointer.
   useLayoutEffect(follow);
@@ -56,29 +59,34 @@ export function useLiveReorder({ ids, pick, onDrop }: Options) {
     const list = listRef.current;
     if (!id || !list) return;
 
-    const startY = e.clientY;
+    const coord = (ev: { clientX: number; clientY: number }) => (axis === "x" ? ev.clientX : ev.clientY);
+    const start = coord(e);
     const from = ids.indexOf(id);
     let index = from;
     let active = false;
-    const listY = (clientY: number) => clientY - list.getBoundingClientRect().top;
+    // The pointer's place in the list's own coordinates (a row of tabs may be scrolled).
+    const inList = (c: number) => {
+      const r = list.getBoundingClientRect();
+      return axis === "x" ? c - r.left + list.scrollLeft : c - r.top;
+    };
 
     const onMove = (ev: PointerEvent) => {
       if (!active) {
-        if (Math.abs(ev.clientY - startY) < THRESHOLD) return;
+        if (Math.abs(coord(ev) - start) < THRESHOLD) return;
         const el = itemEl(id);
         if (!el) return;
         active = true;
-        held.current = { id, grab: listY(startY) - el.offsetTop, y: listY(ev.clientY) };
+        held.current = { id, grab: inList(start) - offsetOf(el, axis), at: inList(coord(ev)) };
         setDrag({ id, index });
         document.body.style.cursor = "grabbing";
       }
       const h = held.current!;
-      h.y = listY(ev.clientY);
-      // Its place: after every other item whose middle is above the pointer.
+      h.at = inList(coord(ev));
+      // Its place: after every other item whose middle comes before the pointer.
       const others = [...list.children].filter(
         (el): el is HTMLElement => el instanceof HTMLElement && !!el.dataset.flipKey && el.dataset.flipKey !== id,
       );
-      const next = others.filter((el) => el.offsetTop + el.offsetHeight / 2 < h.y).length;
+      const next = others.filter((el) => offsetOf(el, axis) + sizeOf(el, axis) / 2 < h.at).length;
       if (next !== index) {
         index = next;
         setDrag({ id, index });
@@ -94,9 +102,9 @@ export function useLiveReorder({ ids, pick, onDrop }: Options) {
       // Settle into its place from where it was let go.
       const el = itemEl(id);
       if (el && active) {
-        const shift = currentShift(el);
+        const shift = currentShift(el, axis);
         el.style.transform = "";
-        slideFrom(el, shift, 150);
+        slideFrom(el, shift, 150, axis);
       }
       held.current = null;
       setDrag(null);
