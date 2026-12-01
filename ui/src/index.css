@@ -347,11 +347,11 @@ html.quick.dark {
 }
 /* Dragging the card's empty space moves the window; anything you click or select doesn't. */
 .quick-card {
-  --wails-draggable: drag;
+  -webkit-app-region: drag;
 }
 .quick-card .quick-chat,
 .quick-card .composer-box,
 .quick-card button,
 .quick-card [role="dialog"] {
-  --wails-draggable: no-drag;
+  -webkit-app-region: no-drag;
 }

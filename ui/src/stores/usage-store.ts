@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { UsageService } from "@/lib/backend";
-import type { Snapshot } from "@bindings/harness/internal/usage/models";
+import type { UsageSnapshot as Snapshot } from "@/lib/backend";
 
 type UsageState = {
   snapshots: Record<string, Snapshot>;

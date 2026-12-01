@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { AttachmentInput } from "@bindings/harness/internal/services/models";
+import type { AttachmentInput } from "@/lib/backend";
 
 /** Must match attach.MaxSize in the backend. */
 export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;

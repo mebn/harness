@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { ChatService, type ProjectTree } from "@/lib/backend";
-import type { MessageHit } from "@bindings/harness/internal/store/models";
+import type { MessageHit } from "@/lib/backend";
 import { useApp } from "@/stores/app-store";
 import { groupActivity, useActiveProject, useGroups } from "@/stores/group-store";
 import { shortcutLabel } from "@/lib/shortcuts";

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { CornerDownRight, Loader2, Paperclip, Pencil, X } from "lucide-react";
 import { IconButton } from "@/components/common/icon-button";
 import { useApp } from "@/stores/app-store";
-import type { QueuedMessage } from "@bindings/harness/internal/services/models";
+import type { QueuedMessage } from "@/lib/backend";
 
 const EMPTY: QueuedMessage[] = [];
 

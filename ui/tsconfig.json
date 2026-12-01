@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "skipLibCheck": true,
 
@@ -21,8 +21,8 @@
 
     "paths": {
       "@/*": ["./src/*"],
-      "@bindings/*": ["./bindings/*"]
+      "@shared/*": ["../src/shared/*"]
     }
   },
-  "include": ["src", "bindings"]
+  "include": ["src", "../src/shared"]
 }

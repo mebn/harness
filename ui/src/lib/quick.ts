@@ -1,5 +1,5 @@
 // The quick chat (components/quick) and the main window share localStorage (same app, same
-// origin) and talk through Wails events, which reach every window and the desktop process.
+// origin) and talk through events, which reach every window and the main process.
 
 import { Events } from "@/lib/backend";
 import { storage } from "./storage";

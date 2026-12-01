@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
 import { useActiveGroup, useGroups } from "@/stores/group-store";
 import { useLayout } from "@/stores/layout-store";
-import type { SearchOptions, SearchResult } from "@bindings/harness/internal/services/models";
+import type { SearchOptions, SearchResult } from "@/lib/backend";
 
 const MAX_FILE_RESULTS = 80;
 const SEARCH_DEBOUNCE_MS = 250;

@@ -545,7 +545,7 @@ function CommandTerminal({ action, onClose }: { action: Action; onClose: () => v
           found.push({
             range: { start: { x, y }, end: { x: x + url.length - 1, y } },
             text: url,
-            activate: () => void Browser.OpenURL(url),
+            activate: () => void Browser.openUrl(url),
           });
         }
         callback(found);

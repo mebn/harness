@@ -1,5 +1,5 @@
 import { Minus, Square, X } from "lucide-react";
-import { Window } from "@wailsio/runtime";
+import { Window } from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
 
@@ -18,7 +18,7 @@ export function useCustomTitleBar() {
 
 /**
  * The title bar's height on macOS, in px (not rem, so text size doesn't move it): the height
- * of the native toolbar the window has (MacTitleBarHiddenInset), whose middle the traffic
+ * of the native toolbar the window has (titleBarStyle "hiddenInset"), whose middle the traffic
  * lights sit on.
  */
 export const MAC_TITLE_BAR_HEIGHT = 52;
@@ -28,8 +28,8 @@ export function useMacTitleBar() {
   return useIsMac();
 }
 
-export const dragStyle = { "--wails-draggable": "drag" } as React.CSSProperties;
-export const noDragStyle = { "--wails-draggable": "no-drag" } as React.CSSProperties;
+export const dragStyle = { WebkitAppRegion: "drag" } as React.CSSProperties;
+export const noDragStyle = { WebkitAppRegion: "no-drag" } as React.CSSProperties;
 
 /** Double-clicking empty title bar space maximizes or restores the window, like a native one. */
 export function onTitleBarDoubleClick(e: React.MouseEvent) {

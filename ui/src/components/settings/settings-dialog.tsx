@@ -417,14 +417,14 @@ function MachineInfo() {
 // ---- quick chat hotkey ----
 
 const MOD = isMac ? "⌘" : "Ctrl";
-/** The double taps offered, as hotkey specs (see internal/hotkey). */
+/** The double taps offered, as hotkey specs (see src/main/hotkey). */
 const DOUBLE_TAPS: { spec: string; label: string }[] = [
   { spec: "mod mod", label: `Double-tap ${MOD}` },
   { spec: "alt alt", label: `Double-tap ${isMac ? "⌥" : "Alt"}` },
   { spec: "shift shift", label: `Double-tap ${isMac ? "⇧" : "Shift"}` },
 ];
 
-/** Wails key names for KeyboardEvent codes that aren't a letter or digit. */
+/** Hotkey spec key names for KeyboardEvent codes that aren't a letter or digit. */
 const NAMED_KEYS: Record<string, string> = {
   Space: "space",
   Enter: "enter",
@@ -543,7 +543,7 @@ function QuickChatShortcut() {
           {info?.settingsUrl && info.error && (
             <>
               {" "}
-              <button className="underline underline-offset-2" onClick={() => void Browser.OpenURL(info.settingsUrl)}>
+              <button className="underline underline-offset-2" onClick={() => void Browser.openUrl(info.settingsUrl)}>
                 Open System Settings
               </button>
             </>

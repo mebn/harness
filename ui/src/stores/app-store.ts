@@ -16,7 +16,7 @@ import {
   type SystemInfo,
 } from "@/lib/backend";
 import { storage } from "@/lib/storage";
-import type { AttachmentInput, ChatPending, ChatQueue, ChatTasks, QueuedMessage } from "@bindings/harness/internal/services/models";
+import type { AttachmentInput, ChatPending, ChatQueue, ChatTasks, QueuedMessage } from "@/lib/backend";
 
 const SEEN_KEY = "harness.seen";
 
@@ -159,13 +159,7 @@ export const useApp = create<AppState>((set, get) => ({
   refreshTree: async () => set({ tree: (await ProjectService.Tree()) ?? [] }),
 
   addProject: async () => {
-    // A runtime call, so the native picker opens in the desktop window (not on the server).
-    const path = await Dialogs.OpenFile({
-      Title: "Add workspace",
-      CanChooseDirectories: true,
-      CanChooseFiles: false,
-      CanCreateDirectories: true,
-    });
+    const [path] = await Dialogs.open({ title: "Add workspace", directory: true });
     if (!path) return undefined;
     const project = await ProjectService.AddProject(path);
     await get().refreshTree();

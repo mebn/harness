@@ -4,7 +4,7 @@ import { useNow } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { Session } from "@/lib/backend";
 import { useUsage } from "@/stores/usage-store";
-import type { Window } from "@bindings/harness/internal/usage/models";
+import type { UsageWindow as Window } from "@/lib/backend";
 
 const POLL_MS = 2 * 60_000;
 /** Assumed when the provider has not reported the model's context size. */
@@ -53,7 +53,7 @@ function UsageSummary({ items }: { items: Item[] }) {
     <PopoverPrimitive.Root>
       <PopoverPrimitive.Trigger
         className="flex items-center gap-2 rounded-md px-1.5 py-0.5 text-[11px] text-muted-foreground tabular-nums outline-none hover:bg-accent data-[state=open]:bg-accent"
-        style={{ "--wails-draggable": "no-drag" } as React.CSSProperties}
+        style={{ WebkitAppRegion: "no-drag" } as React.CSSProperties}
       >
         {items.map((it, i) => (
           <span key={it.id} className="flex items-center gap-1">
