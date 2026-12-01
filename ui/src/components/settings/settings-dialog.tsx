@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  Ban,
   Bot,
   CornerDownRight,
   Keyboard,
   ListPlus,
   MessageSquare,
   Minus,
+  Globe,
   Monitor,
   Moon,
   Palette,
@@ -32,7 +34,7 @@ import {
   type Shortcut,
 } from "@/lib/shortcuts";
 import { CONTENT_KINDS } from "@/lib/tabs";
-import { Browser, HotkeyService, type HotkeyInfo } from "@/lib/backend";
+import { Browser, BrowserService, HotkeyService, type HotkeyInfo } from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
 import { AgentsSettings } from "./agents-settings";
@@ -160,12 +162,45 @@ function ChatSettings() {
   const setMode = useSettings((s) => s.setSendWhileRunning);
   const alt = isMac ? "⌥" : "Alt+";
   return (
-    <Section title="Sending while the agent works">
-      <Segmented value={mode} options={SEND_MODES} onChange={setMode} />
+    <>
+      <Section title="Sending while the agent works">
+        <Segmented value={mode} options={SEND_MODES} onChange={setMode} />
+        <p className="text-xs text-muted-foreground">
+          {mode === "steer"
+            ? `Enter sends into the running turn right away; ${alt}Enter queues it for after.`
+            : `Enter queues the message for after the turn; ${alt}Enter steers it in right away.`}
+        </p>
+      </Section>
+      <BrowserUseSetting />
+    </>
+  );
+}
+
+const BROWSER_USE = [
+  { id: "on", label: "On", icon: Globe },
+  { id: "off", label: "Off", icon: Ban },
+] as const;
+
+function BrowserUseSetting() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void BrowserService.Enabled().then(setOn);
+  }, []);
+  if (on === null) return null;
+  return (
+    <Section title="Browser use">
+      <Segmented
+        value={on ? "on" : "off"}
+        options={[...BROWSER_USE]}
+        onChange={(v) => {
+          setOn(v === "on");
+          void BrowserService.SetEnabled(v === "on");
+        }}
+      />
       <p className="text-xs text-muted-foreground">
-        {mode === "steer"
-          ? `Enter sends into the running turn right away; ${alt}Enter queues it for after.`
-          : `Enter queues the message for after the turn; ${alt}Enter steers it in right away.`}
+        {on
+          ? "Agents can open and drive browser tabs in their panel, using the logins you made there. Applies when an agent starts."
+          : "Agents don't get browser tools. Applies when an agent starts."}
       </p>
     </Section>
   );

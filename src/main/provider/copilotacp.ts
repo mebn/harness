@@ -300,8 +300,9 @@ export class CopilotConn extends RpcConn implements Conn {
   /** handshake initializes the agent and opens (or resumes) the session with our settings. */
   private async handshake(req: OpenRequest): Promise<void> {
     const signal = withTimeout(this.ctl.signal, 2 * 60_000);
+    let init: unknown;
     try {
-      await this.call(
+      init = await this.call(
         "initialize",
         {
           protocolVersion: 1,
@@ -313,6 +314,10 @@ export class CopilotConn extends RpcConn implements Conn {
       throw new Error(`start copilot: ${errorText(err)}`);
     }
     const cwd = pathFor(req.env, req.dir);
+    // Harness's MCP servers, when Copilot takes servers over HTTP.
+    const caps = isObject(init) && isObject(init.agentCapabilities) ? init.agentCapabilities : undefined;
+    const http = !!caps && isObject(caps.mcpCapabilities) && caps.mcpCapabilities.http === true;
+    const mcpServers = http ? (req.mcpServers ?? []).map((s) => ({ type: "http", name: s.name, url: s.url, headers: [] })) : [];
     let raw: unknown;
     if (req.resume) {
       // Sessions from before ACP were created with our id; newer ones have Copilot's own.
@@ -320,7 +325,7 @@ export class CopilotConn extends RpcConn implements Conn {
       this.sessionId = id;
       this.loading = true;
       try {
-        raw = await this.call("session/load", { sessionId: id, cwd, mcpServers: [] }, signal);
+        raw = await this.call("session/load", { sessionId: id, cwd, mcpServers }, signal);
       } catch (err) {
         throw new Error(`resume the Copilot conversation: ${errorText(err)}`);
       } finally {
@@ -329,7 +334,7 @@ export class CopilotConn extends RpcConn implements Conn {
       }
     } else {
       try {
-        raw = await this.call("session/new", { cwd, mcpServers: [] }, signal);
+        raw = await this.call("session/new", { cwd, mcpServers }, signal);
       } catch (err) {
         throw new Error(`start a Copilot conversation: ${errorText(err)}`);
       }

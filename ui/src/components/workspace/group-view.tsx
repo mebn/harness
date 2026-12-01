@@ -327,7 +327,14 @@ const TabContent = memo(function TabContent({
       );
       break;
     case "browser":
-      content = <BrowserView initialUrl={tab.url} onNavigate={(url) => useGroups.getState().setTabUrl(group.id, tab.id, url)} />;
+      content = (
+        <BrowserView
+          sessionId={group.sessionId}
+          tabId={tab.id}
+          initialUrl={tab.url}
+          onNavigate={(url) => useGroups.getState().setTabUrl(group.id, tab.id, url)}
+        />
+      );
       break;
     case "changes":
       content = <GitChanges projectId={group.projectId} worktree={worktree} active={visible} />;

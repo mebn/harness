@@ -701,7 +701,9 @@ export class CodexConn extends RpcConn implements Conn {
 export async function openCodexConn(req: OpenRequest, ids: CopilotSessions, signal?: AbortSignal): Promise<CodexConn> {
   const c = new CodexConn(req, ids, signal);
   try {
-    const cmd = agentCommand(c.signal, req.env, req.dir, !!req.admin, "codex", "app-server");
+    // Harness's MCP servers join the user's for this process (-c overrides config.toml).
+    const overrides = (req.mcpServers ?? []).flatMap((s) => ["-c", `mcp_servers.${s.name}.url=${JSON.stringify(s.url)}`]);
+    const cmd = agentCommand(c.signal, req.env, req.dir, !!req.admin, "codex", ...overrides, "app-server");
     setConfigDir(cmd, req, "codex");
     await c.start(cmd);
   } catch (err) {

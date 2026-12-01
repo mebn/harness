@@ -9,6 +9,7 @@ import { registerScheme, serveApp } from "./protocol";
 import { Claude, Codex, Copilot, Registry } from "./provider";
 import { stop as stopHotkeyListener } from "./hotkey";
 import { AgentService } from "./services/agents";
+import { BrowserService } from "./services/browser";
 import { ChatService } from "./services/chat";
 import { FileService } from "./services/files";
 import { ForgeService } from "./services/forge";
@@ -50,7 +51,8 @@ function start() {
   const files = new Attachments(attachmentsDir());
   const providers = new Registry(new Claude(), new Copilot(dir), new Codex(dir));
   const usage = new UsageService(store, emit);
-  const chat = new ChatService(store, providers, usage, files, emit);
+  const browser = new BrowserService(store, emit);
+  const chat = new ChatService(store, providers, usage, files, emit, browser);
   const terms = new TerminalService(store, emit);
   const hotkeys = new HotkeyService(store);
   const agents = new AgentService(store, providers, terms, dir);
@@ -66,6 +68,7 @@ function start() {
     HotkeyService: hotkeys,
     AgentService: agents,
     ForgeService: new ForgeService(store),
+    BrowserService: browser,
   });
 
   const quick = quickWindow();
@@ -96,6 +99,7 @@ function start() {
     stopHotkeyListener();
     chat.shutdown();
     terms.shutdown();
+    browser.shutdown();
     store.close();
   });
 }

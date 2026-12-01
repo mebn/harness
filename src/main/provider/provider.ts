@@ -52,6 +52,16 @@ export interface OpenRequest extends Settings {
   lastUuid?: string;
   /** The CLI's config directory for the account it runs as ("" = its default). */
   configDir?: string;
+  /** Harness's own MCP servers (browser use), added to the user's. */
+  mcpServers?: McpServerConfig[];
+}
+
+/** An MCP server Harness serves over HTTP on 127.0.0.1 for one session. */
+export interface McpServerConfig {
+  name: string;
+  url: string;
+  /** Its tools that only read, which run without asking. */
+  readOnlyTools: string[];
 }
 
 /** Request is one user turn for providers that run a process per turn. */

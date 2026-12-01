@@ -250,6 +250,11 @@ type GroupState = {
   /** Puts a panel tab at `index` among the group's other tabs. */
   moveTab: (groupId: string, tabId: string, index: number) => void;
   setTabUrl: (groupId: string, tabId: string, url: string) => void;
+  /**
+   * Shows a browser tab for the chat's agent: the one it used last, or the group's latest, or
+   * (fresh, or when there's none) a new one at url.
+   */
+  openBrowser: (sessionId: string, url: string, fresh: boolean) => void;
   /** Starts a terminal tab's shell again, as administrator or not. */
   restartTerminal: (groupId: string, tabId: string, admin: boolean) => void;
   /** Shows a workspace file in a panel tab, scrolled to `line`: its existing tab if open. */
@@ -427,6 +432,20 @@ export const useGroups = create<GroupState>((set, get) => {
 
     setTabUrl: (groupId, tabId, url) =>
       edit(groupId, (g) => ({ ...g, tabs: g.tabs.map((t) => (t.id === tabId ? { ...t, url } : t)) })),
+
+    openBrowser: (sessionId, url, fresh) => {
+      const g = get().groups.find((x) => x.sessionId === sessionId);
+      if (!g) return;
+      const active = g.tabs.find((t) => t.id === g.activeTab && t.kind === "browser");
+      const existing = fresh ? undefined : (active ?? g.tabs.findLast((t) => t.kind === "browser"));
+      if (existing) {
+        // Showing it mounts its page, which then registers.
+        if (!existing.url) get().setTabUrl(g.id, existing.id, url);
+        get().selectTab(g.id, existing.id);
+        return;
+      }
+      placeTab(g.id, { id: uid("tab"), kind: "browser", url });
+    },
 
     restartTerminal: (groupId, tabId, admin) =>
       edit(groupId, (g) => ({

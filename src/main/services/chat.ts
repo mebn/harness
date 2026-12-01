@@ -6,7 +6,7 @@ import {
   EventCommands, EventCompact, EventContext, EventError, EventFast, EventInputTaken, EventMode, EventPermission,
   EventPermissionCancel, EventTaskDone, EventTasks, EventToolEnd, EventToolStart, EventTurnEnd, EventUsage,
   type Attachment as ProviderAttachment, type Command, type Conn, type Event, type Info, type Permission, type Registry,
-  type Settings, type Task,
+  type McpServerConfig, type Settings, type Task,
 } from "../provider";
 import type { Store } from "../store/store";
 import {
@@ -142,6 +142,8 @@ export class ChatService {
     public usage: UsageService,
     public files: AttachStore,
     public readonly emit: Emitter,
+    /** Harness's own MCP servers for a session (browser use). */
+    public tools?: { servers(sessionId: string): Promise<McpServerConfig[]> },
   ) {}
 
   Providers(): Info[] {
@@ -423,8 +425,12 @@ export class ChatService {
 
       const prov = this.providers.get(sess.provider);
       if (!prov) throw new Error("unknown provider: " + sess.provider);
+      const mcpServers = await this.tools?.servers(sess.id).catch((err) => {
+        console.log(`chat ${sess.id}: Harness's tools: ${errText(err)}`);
+        return [];
+      });
       const conn = await prov.open({
-        dir: loc.dir, env: loc.env, admin: loc.admin, ...settings, sessionId: sess.providerSessionId,
+        dir: loc.dir, env: loc.env, admin: loc.admin, ...settings, sessionId: sess.providerSessionId, mcpServers,
         resume: sess.started && sess.forkFrom === "", forkFrom: sess.forkFrom, resumeAt: sess.resumeAt, lastUuid: sess.lastUuid,
       });
       const info = prov.info();

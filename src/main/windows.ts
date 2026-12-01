@@ -211,6 +211,8 @@ function openLinksOutside(win: BrowserWindow) {
  * The browser panel's <webview>s show web pages only, with none of the app's powers: no
  * preload, no Node, sandboxed. Links that open a new window load in the same view.
  */
+const WEB_PAGE = /^(https?:|about:blank$)/i;
+
 export function guardWebviews() {
   app.on("web-contents-created", (_e, contents) => {
     contents.on("will-attach-webview", (event, prefs, params) => {
@@ -219,9 +221,14 @@ export function guardWebviews() {
       prefs.nodeIntegrationInSubFrames = false;
       prefs.contextIsolation = true;
       prefs.sandbox = true;
-      if (!/^https?:/i.test(params.src)) event.preventDefault();
+      // Agents keep working in a tab that isn't showing.
+      prefs.backgroundThrottling = false;
+      if (!WEB_PAGE.test(params.src)) event.preventDefault();
     });
     if (contents.getType() !== "webview") return;
+    contents.on("will-navigate", (e, url) => {
+      if (!WEB_PAGE.test(url)) e.preventDefault();
+    });
     contents.setWindowOpenHandler(({ url }) => {
       if (/^https?:/i.test(url)) void contents.loadURL(url);
       return { action: "deny" };

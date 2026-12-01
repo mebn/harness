@@ -37,3 +37,29 @@ export interface TermData {
 export interface TermExit {
   id: string;
 }
+
+/** An agent wants a browser tab in its group's panel: show one (or a new one, fresh) at url. */
+export const EventBrowserOpen = "browser:open";
+/** An agent switched to one of its browser tabs: show it. */
+export const EventBrowserShow = "browser:show";
+/** An agent closed one of its browser tabs. */
+export const EventBrowserClose = "browser:close";
+/** An agent used a browser tab (tool is the tool's name), for the tab to show it. */
+export const EventBrowserActivity = "browser:activity";
+
+export interface BrowserOpen {
+  sessionId: string;
+  url: string;
+  /** A new tab, even when the group has one. */
+  fresh: boolean;
+}
+
+export interface BrowserTabRef {
+  sessionId: string;
+  tabId: string;
+}
+
+export interface BrowserActivity {
+  tabId: string;
+  tool: string;
+}

@@ -20,6 +20,17 @@ electron-builder.
   - `forge/`: GitHub and GitLab API clients behind `ForgeService` (issues, boards, merge
     requests, todos). Accounts and their tokens (encrypted with `safeStorage`) are stored under
     the `forge.accounts` key; a workspace is matched to an account by its git remote's host.
+  - `browser/`: browser use. Agents drive the browser tabs in their group's panel. Each tab's
+    `<webview>` registers with `BrowserService` under the group's chat (session); the tools
+    (`tools.ts`, modelled on Playwright MCP's) control it over CDP through
+    `webContents.debugger` (`page.ts`), so no debugging port is opened and nothing but the
+    browser tabs is reachable. Pages are read as an accessibility outline with refs
+    (`snapshot.ts`); actions return only what changed. `mcp.ts` serves the tools as an MCP
+    server (Streamable HTTP, JSON replies) on 127.0.0.1 with a random path token per session,
+    and each provider gets it at start: Claude `--mcp-config` (read-only tools in
+    `--allowedTools`), Codex `-c mcp_servers.harness.url=…`, Copilot ACP's `mcpServers` (when
+    it takes HTTP servers). Agents in WSL reach it only with WSL's mirrored networking. The
+    `browser.enabled` key turns it off.
   - `ipc.ts` serves calls and events, `protocol.ts` serves the built UI and attachments from
     `harness://app/`, `windows.ts` has the main window and the quick chat.
 - `src/preload/`: exposes `window.harness` (calls, events, window controls, dialogs).

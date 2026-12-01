@@ -112,6 +112,14 @@ export class Claude implements Provider {
       // Headless runs need an explicit opt-in; flag settings layer over the user's own.
       args.push("--settings", `{"fastMode":true}`);
     }
+    if (req.mcpServers?.length) {
+      // Added to the user's own servers; tools that only read run without asking.
+      const servers = Object.fromEntries(req.mcpServers.map((s) => [s.name, { type: "http", url: s.url }]));
+      args.push("--mcp-config", JSON.stringify({ mcpServers: servers }));
+      const allowed = req.mcpServers.flatMap((s) => s.readOnlyTools.map((t) => `mcp__${s.name}__${t}`));
+      // One argument: the flag takes a list and would swallow what follows it.
+      if (allowed.length > 0) args.push(`--allowedTools=${allowed.join(",")}`);
+    }
 
     const c = new ClaudeConn(req, signal);
     try {

@@ -2,6 +2,7 @@
 // the native calls the UI makes. The preload script exposes window.harness.
 import type { HarnessBridge, HarnessEvent, OpenDialogOptions } from "@shared/ipc";
 import type { AgentService as AgentServiceImpl } from "../../../src/main/services/agents";
+import type { BrowserService as BrowserServiceImpl } from "../../../src/main/services/browser";
 import type { ChatService as ChatServiceImpl } from "../../../src/main/services/chat";
 import type { FileService as FileServiceImpl } from "../../../src/main/services/files";
 import type { ForgeService as ForgeServiceImpl } from "../../../src/main/services/forge";
@@ -34,6 +35,7 @@ function service<T>(name: string): Remote<T> {
 }
 
 export const AgentService = service<AgentServiceImpl>("AgentService");
+export const BrowserService = service<BrowserServiceImpl>("BrowserService");
 export const ChatService = service<ChatServiceImpl>("ChatService");
 export const FileService = service<FileServiceImpl>("FileService");
 export const ForgeService = service<ForgeServiceImpl>("ForgeService");

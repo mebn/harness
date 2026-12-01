@@ -9,6 +9,7 @@ import { WorkspacePicker } from "@/components/search/workspace-picker";
 import { SettingsDialog } from "@/components/settings/settings-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useBackendEvents } from "@/hooks/use-backend-events";
+import { useBrowserEvents } from "@/hooks/use-browser-events";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { useApp } from "@/stores/app-store";
 import { useLayout } from "@/stores/layout-store";
@@ -20,6 +21,7 @@ export default function App() {
   const setSettingsOpen = useLayout((s) => s.setSettingsOpen);
   const settingsCategory = useLayout((s) => s.settingsCategory);
   useBackendEvents();
+  useBrowserEvents();
   useHotkeys();
   const startup = useStartup(init);
 
