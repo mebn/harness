@@ -28,8 +28,11 @@ import { TabIcon, useTabLabel } from "./tab-meta";
 
 /** Height of the panel's tab strip. */
 const HEADER = 40;
-/** The panel can be dragged wide until the chat is this narrow; the chat always stays in view. */
-const CHAT_MIN = 160;
+/**
+ * The panel can be dragged wide until the chat is this narrow: still usable, with its messages,
+ * input and the model and branch row under it.
+ */
+const CHAT_MIN = 420;
 
 /**
  * One group: its chat in the middle and, when open, the panel on the right with the group's
