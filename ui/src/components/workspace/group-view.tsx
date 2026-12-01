@@ -3,6 +3,8 @@ import { Plus, RotateCw, ShieldCheck, ShieldOff, X } from "lucide-react";
 import { AgentTab } from "@/components/chat/agent-view";
 import { useLiveReorder } from "@/hooks/use-live-reorder";
 import { ChatView } from "@/components/chat/chat-view";
+import { ForgeView } from "@/components/forge/forge-view";
+import { ItemView } from "@/components/forge/item-view";
 import { BrowserView } from "@/components/panel/browser-view";
 import { FileExplorer, FileTab } from "@/components/panel/file-explorer";
 import { GitChanges } from "@/components/panel/git-changes";
@@ -332,6 +334,15 @@ const TabContent = memo(function TabContent({
       break;
     case "files":
       content = <FileExplorer key={worktree} tabId={tab.id} groupId={group.id} projectId={group.projectId} worktree={worktree} active={visible} />;
+      break;
+    case "issues":
+    case "boards":
+    case "mrs":
+    case "todo":
+      content = <ForgeView kind={tab.kind} projectId={group.projectId} groupId={group.id} active={visible} />;
+      break;
+    case "item":
+      content = tab.ref && <ItemView itemRef={tab.ref} projectId={group.projectId} />;
       break;
     case "file":
       content = tab.path && (

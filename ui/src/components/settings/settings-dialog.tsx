@@ -9,6 +9,7 @@ import {
   Monitor,
   Moon,
   Palette,
+  Plug,
   Plus,
   RotateCcw,
   Sun,
@@ -35,6 +36,7 @@ import { Browser, HotkeyService, type HotkeyInfo } from "@/lib/backend";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
 import { AgentsSettings } from "./agents-settings";
+import { ConnectionsSettings } from "./connections-settings";
 import { List, Row, Section } from "./parts";
 import { FONT_META, UI_FONT_META, fontSize, useSettings, type SendMode } from "@/stores/settings-store";
 import { useTheme, type ThemePref } from "@/stores/theme-store";
@@ -45,6 +47,7 @@ const CATEGORIES: Category[] = [
   { id: "appearance", label: "Appearance", icon: Palette, render: () => <Appearance /> },
   { id: "chat", label: "Chat", icon: MessageSquare, render: () => <ChatSettings /> },
   { id: "agents", label: "Agents & models", icon: Bot, render: () => <AgentsSettings /> },
+  { id: "connections", label: "GitHub & GitLab", icon: Plug, render: () => <ConnectionsSettings /> },
   { id: "shortcuts", label: "Keyboard shortcuts", icon: Keyboard, render: () => <ShortcutsTable /> },
   { id: "system", label: "System", icon: Monitor, render: () => <MachineInfo /> },
 ];

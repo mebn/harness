@@ -5,6 +5,7 @@ import { StartupScreen, useStartup } from "@/components/layout/startup-screen";
 import { WindowControls } from "@/components/layout/window-controls";
 import { SearchDialog } from "@/components/search/search-dialog";
 import { FileSearchDialog } from "@/components/search/file-search";
+import { WorkspacePicker } from "@/components/search/workspace-picker";
 import { SettingsDialog } from "@/components/settings/settings-dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useBackendEvents } from "@/hooks/use-backend-events";
@@ -41,6 +42,7 @@ export default function App() {
       <WindowControls />
       <SearchDialog />
       <FileSearchDialog />
+      <WorkspacePicker />
       <SettingsDialog open={settingsOpen} onOpenChange={(open) => setSettingsOpen(open)} initial={settingsCategory} />
       <ConfirmDialog />
       <Notice />

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, FolderGit2, GitBranch, Loader2, Plus, Search } from "lucide-react";
+import { Check, FolderGit2, GitBranch, Loader2, Plus, Search } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { CreateWorktreeDialog } from "@/components/workspace/create-worktree-dialog";
 import { GitService, type GitBranch as Branch, type Session, type Worktree } from "@/lib/backend";
@@ -108,7 +108,6 @@ export function LocationPicker({ session, visible }: { session: Session; visible
             {worktree && <span>{worktree} · </span>}
             {status?.branch || "detached"}
           </span>
-          <ChevronDown className="size-3 shrink-0 opacity-60" />
         </PopoverPrimitive.Trigger>
         <PopoverPrimitive.Portal>
           <PopoverPrimitive.Content

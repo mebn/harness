@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, FilePen, Gauge, ListTodo, Search, ShieldCheck, ShieldOff, ShieldQuestion, Star, Zap } from "lucide-react";
+import { Check, FilePen, Gauge, ListTodo, Search, ShieldCheck, ShieldOff, ShieldQuestion, Star, Zap } from "lucide-react";
 import { Popover as PopoverPrimitive } from "radix-ui";
 import { AccountBadge, ClaudeLogo, OpenAILogo, ProviderLogo, accountLabel } from "@/components/common/provider-logo";
 import {
@@ -107,7 +107,6 @@ function FooterMenu({
       >
         {current?.icon}
         <span>{current?.label}</span>
-        <ChevronDown className="size-3 opacity-60" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align={align} sideOffset={6} className="min-w-44">
         <DropdownMenuLabel className="px-2 py-1 text-[11px] font-normal text-muted-foreground">{label}</DropdownMenuLabel>
@@ -300,7 +299,6 @@ export function ModelPicker({ providers, provider, session, onChange, lockProvid
             <Zap className={cn("size-3.5", fastOff ? "text-amber-500" : "fill-current")} />
           </span>
         )}
-        <ChevronDown className="size-3.5 opacity-60" />
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content

@@ -17,6 +17,9 @@ electron-builder.
     (`ChatService.Send`) are callable from the UI; everything else stays in the main process.
     Services send events to every window through the `Emitter` they are given.
   - `provider/`: the agent CLIs (Claude Code, Codex, Copilot) and their protocols.
+  - `forge/`: GitHub and GitLab API clients behind `ForgeService` (issues, boards, merge
+    requests, todos). Accounts and their tokens (encrypted with `safeStorage`) are stored under
+    the `forge.accounts` key; a workspace is matched to an account by its git remote's host.
   - `ipc.ts` serves calls and events, `protocol.ts` serves the built UI and attachments from
     `harness://app/`, `windows.ts` has the main window and the quick chat.
 - `src/preload/`: exposes `window.harness` (calls, events, window controls, dialogs).

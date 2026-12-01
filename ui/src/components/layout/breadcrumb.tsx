@@ -10,7 +10,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ActivityIndicator } from "@/components/sidebar/activity-indicator";
 import { useAddWorkspace } from "@/components/sidebar/project-sidebar";
-import { useGroupTitle } from "@/components/workspace/tab-meta";
+import { KIND_META, TabIcon, useGroupTitle } from "@/components/workspace/tab-meta";
+import { useLayout } from "@/stores/layout-store";
 import { useShortcutLabel } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
@@ -24,6 +25,15 @@ const TRIGGER =
 export function Breadcrumb() {
   const group = useActiveGroup();
   const project = useActiveProject();
+  const view = useLayout((s) => s.forgeView);
+  if (view) {
+    return (
+      <span className="flex items-center gap-1.5 px-2 text-[13px] font-medium" style={noDragStyle}>
+        <TabIcon kind={view} className="size-4 text-muted-foreground" />
+        {KIND_META[view].label}
+      </span>
+    );
+  }
   if (!group || !project) return null;
   return (
     <nav className="flex min-w-0 items-center" style={noDragStyle} onDoubleClick={(e) => e.stopPropagation()}>

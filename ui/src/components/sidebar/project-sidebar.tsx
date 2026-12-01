@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { ArrowDownUp, Check, FolderPlus, Search, Settings, SquarePen, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, Check, FolderPlus, Plus, Search, Settings, type LucideIcon } from "lucide-react";
+import { KIND_META } from "@/components/workspace/tab-meta";
+import { FORGE_KINDS } from "@/lib/tabs";
 import { IconButton } from "@/components/common/icon-button";
 import {
   DropdownMenu,
@@ -36,6 +38,8 @@ export function ProjectSidebar() {
   const isMac = useMacTitleBar();
   const setSearchOpen = useLayout((s) => s.setSearchOpen);
   const setSettingsOpen = useLayout((s) => s.setSettingsOpen);
+  const forgeView = useLayout((s) => s.forgeView);
+  const setForgeView = useLayout((s) => s.setForgeView);
   const [showAll, setShowAll] = useState(false);
   const sorted = useSidebarOrder();
   const visible = showAll ? sorted : sorted.slice(0, RECENT_LIMIT);
@@ -65,8 +69,18 @@ export function ProjectSidebar() {
       {isMac && <div className="h-11 shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT, paddingLeft: 80 }} onDoubleClick={onTitleBarDoubleClick} />}
 
       <nav className="flex shrink-0 flex-col gap-px px-2 pt-2">
-        <NavRow icon={SquarePen} label="New group" shortcut="newGroup" onClick={newGroupHere} />
+        <NavRow icon={Plus} label="New" shortcut="newGroup" onClick={newGroupHere} />
         <NavRow icon={Search} label="Search" shortcut="search" onClick={() => setSearchOpen(true)} />
+        {/* GitHub/GitLab, full window. */}
+        {FORGE_KINDS.map((kind) => (
+          <NavRow
+            key={kind}
+            icon={KIND_META[kind].icon}
+            label={KIND_META[kind].label}
+            active={forgeView === kind}
+            onClick={() => setForgeView(forgeView === kind ? null : kind)}
+          />
+        ))}
       </nav>
 
       <div className="mt-4 flex h-7 shrink-0 items-center justify-end gap-0.5 pr-2 pl-4">
@@ -120,20 +134,25 @@ function NavRow({
   icon: Icon,
   label,
   shortcut,
+  active,
   onClick,
 }: {
   icon: LucideIcon;
   label: string;
-  shortcut: Parameters<typeof useShortcutLabel>[0];
+  shortcut?: Parameters<typeof useShortcutLabel>[0];
+  active?: boolean;
   onClick: () => void;
 }) {
   const keys = useShortcutLabel(shortcut);
   return (
     <button
       onClick={onClick}
-      className="group/nav flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+      className={cn(
+        "group/nav flex h-8 items-center gap-2 rounded-lg px-2 text-[13px] text-sidebar-foreground/85 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+        active && "bg-sidebar-accent text-sidebar-accent-foreground shadow-[0_1px_2px_rgb(0_0_0/0.05)]",
+      )}
     >
-      <Icon className="size-4 text-muted-foreground group-hover/nav:text-sidebar-accent-foreground" />
+      <Icon className={cn("size-4 text-muted-foreground group-hover/nav:text-sidebar-accent-foreground", active && "text-sidebar-accent-foreground")} />
       <span className="flex-1 text-left">{label}</span>
       {keys && <span className="text-[11px] text-muted-foreground/70 opacity-0 transition-opacity group-hover/nav:opacity-100">{keys}</span>}
     </button>

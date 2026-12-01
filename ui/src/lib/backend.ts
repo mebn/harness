@@ -4,6 +4,7 @@ import type { HarnessBridge, HarnessEvent, OpenDialogOptions } from "@shared/ipc
 import type { AgentService as AgentServiceImpl } from "../../../src/main/services/agents";
 import type { ChatService as ChatServiceImpl } from "../../../src/main/services/chat";
 import type { FileService as FileServiceImpl } from "../../../src/main/services/files";
+import type { ForgeService as ForgeServiceImpl } from "../../../src/main/services/forge";
 import type { GitService as GitServiceImpl } from "../../../src/main/services/git";
 import type { HotkeyService as HotkeyServiceImpl } from "../../../src/main/services/hotkey";
 import type { ProjectService as ProjectServiceImpl } from "../../../src/main/services/projects";
@@ -35,6 +36,7 @@ function service<T>(name: string): Remote<T> {
 export const AgentService = service<AgentServiceImpl>("AgentService");
 export const ChatService = service<ChatServiceImpl>("ChatService");
 export const FileService = service<FileServiceImpl>("FileService");
+export const ForgeService = service<ForgeServiceImpl>("ForgeService");
 export const GitService = service<GitServiceImpl>("GitService");
 export const HotkeyService = service<HotkeyServiceImpl>("HotkeyService");
 export const ProjectService = service<ProjectServiceImpl>("ProjectService");
@@ -81,6 +83,22 @@ export type {
   QueuedMessage,
   RewindResult,
 } from "@shared/chat";
+export type {
+  ForgeAccount,
+  ForgeBoard,
+  ForgeBoardColumn,
+  ForgeComment,
+  ForgeDetail,
+  ForgeItem,
+  ForgeKind,
+  ForgeLabel,
+  ForgeQuery,
+  ForgeRef,
+  ForgeScope,
+  ForgeTodo,
+  ForgeUser,
+  WorkspaceRepo,
+} from "@shared/forge";
 export type { FileEntry, SearchOptions, SearchResult } from "@shared/files";
 export type { Branch as GitBranch, File as GitFile, Status as GitStatus, Worktree } from "@shared/git";
 export type { HotkeyInfo } from "@shared/hotkey";

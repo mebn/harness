@@ -11,6 +11,7 @@ import { stop as stopHotkeyListener } from "./hotkey";
 import { AgentService } from "./services/agents";
 import { ChatService } from "./services/chat";
 import { FileService } from "./services/files";
+import { ForgeService } from "./services/forge";
 import { GitService } from "./services/git";
 import { HotkeyService, startHotkey } from "./services/hotkey";
 import { ProjectService } from "./services/projects";
@@ -61,6 +62,7 @@ function start() {
     TerminalService: terms,
     HotkeyService: hotkeys,
     AgentService: agents,
+    ForgeService: new ForgeService(store),
   });
 
   const quick = quickWindow();

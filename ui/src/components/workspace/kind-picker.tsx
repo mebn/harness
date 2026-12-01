@@ -1,4 +1,4 @@
-import { PANEL_KINDS, type PanelKind } from "@/lib/tabs";
+import { FORGE_KINDS, PANEL_KINDS, type PanelKind } from "@/lib/tabs";
 import { cn } from "@/lib/utils";
 import { KIND_META, TabIcon } from "./tab-meta";
 
@@ -10,7 +10,9 @@ export function KindPicker({ focused, onPick }: { focused: boolean; onPick: (kin
   return (
     <div className="flex h-full overflow-auto">
       <div className="m-auto flex w-full max-w-56 flex-col gap-0.5 p-3">
-        {PANEL_KINDS.map((kind, i) => (
+        {PANEL_KINDS.map((kind, i) => [
+          // GitHub/GitLab views after the workspace tools.
+          kind === FORGE_KINDS[0] && <div key="sep" className="mx-2.5 my-1 border-t" />,
           <button
             key={kind}
             onClick={() => onPick(kind)}
@@ -26,8 +28,8 @@ export function KindPicker({ focused, onPick }: { focused: boolean; onPick: (kin
             >
               {i + 1}
             </kbd>
-          </button>
-        ))}
+          </button>,
+        ])}
       </div>
     </div>
   );

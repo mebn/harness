@@ -35,14 +35,17 @@ function run(id: ShortcutId, index: number) {
       return useSettings.getState().resetFontSize(focusedKind());
     case "togglePanel":
       return layout.togglePanel();
-    // A new tab shows 1–4 to choose what goes in it. Focus leaves any text field (the chat's
+    // A new tab (opening the panel) shows 1–8 to choose what goes in it. Focus leaves any text field (the chat's
     // input), or the number keys would type there instead of picking.
     case "newTab":
       if (!group) return;
       (document.activeElement as HTMLElement | null)?.blur();
       return groups.showNewTab(group.id);
     case "newGroup":
-      return group && void groups.newGroup(group.projectId, group.worktree);
+      if (group) return void groups.newGroup(group.projectId, group.worktree);
+      return layout.setPickWorkspace(true);
+    case "newGroupIn":
+      return layout.setPickWorkspace(true);
     case "closeTab":
       // The tab may close something of its own first (a file open in the explorer).
       if (!group || !tabId || closeInTab(tabId)) return;
@@ -81,7 +84,7 @@ function isTextEntry(el: Element | null): boolean {
   return (el as HTMLElement).isContentEditable || !!el.closest(".xterm");
 }
 
-/** 1–4 typed while the panel shows the new-tab choices picks one. */
+/** 1–8 typed while the panel shows the new-tab choices picks one. */
 function pickNewTab(e: KeyboardEvent): boolean {
   if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
   const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
@@ -95,6 +98,9 @@ function pickNewTab(e: KeyboardEvent): boolean {
   groups.addTab(group.id, kind);
   return true;
 }
+
+/** Plain Ctrl+letter shortcuts that win over a focused terminal. */
+const EVERYWHERE: ShortcutId[] = ["newGroup", "newTab", "closeTab"];
 
 /** Global shortcuts. Capture phase so they work even when a terminal has focus. */
 export function useHotkeys() {
@@ -124,9 +130,9 @@ export function useHotkeys() {
       const hit = findShortcut(e);
       if (!hit) return;
       // Plain Ctrl+letter belongs to a focused terminal (Ctrl+D ends input, Ctrl+C interrupts),
-      // except closing a tab, which works everywhere as in browsers.
+      // except the browser-like ones (new group, new tab, close tab), which work everywhere.
       const plainCtrlLetter = !isMac && e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey && /^Key[A-Z]$/.test(e.code);
-      if (plainCtrlLetter && hit.id !== "closeTab" && document.activeElement?.closest(".xterm")) return;
+      if (plainCtrlLetter && !EVERYWHERE.includes(hit.id) && document.activeElement?.closest(".xterm")) return;
       // Leave dialogs (search, settings) their own keys, except the ones that toggle them.
       if (document.querySelector("[role=dialog]") && !["search", "settings", "shortcuts"].includes(hit.id)) return;
       e.preventDefault();

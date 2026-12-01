@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { useMemo } from "react";
-import type { ProjectTree, Session } from "@/lib/backend";
+import type { ForgeRef, ProjectTree, Session } from "@/lib/backend";
 import { ProjectService } from "@/lib/backend";
 import { projectLastUsed, sessionState, strongest, type ActivityState } from "@/lib/session-state";
 import { storage } from "@/lib/storage";
@@ -256,6 +256,8 @@ type GroupState = {
   openFile: (groupId: string, path: string, line?: number) => void;
   /** Opens a chat's subagent in a panel tab, or brings its tab to the front. */
   openAgent: (groupId: string, sessionId: string, agentId: string, title: string) => void;
+  /** Opens an issue or merge request in a panel tab, or brings its tab to the front. */
+  openItem: (groupId: string, ref: ForgeRef, title: string) => void;
 };
 
 export const useGroups = create<GroupState>((set, get) => {
@@ -309,6 +311,8 @@ export const useGroups = create<GroupState>((set, get) => {
       const g = get().groups.find((x) => x.id === groupId);
       if (!g) return;
       set({ activeId: groupId });
+      // Showing a group leaves a full-window view (issues, boards…).
+      useLayout.getState().setForgeView(null);
       if (tabId) get().selectTab(groupId, tabId);
       // Make sure the group is visible in the sidebar.
       const node = useApp.getState().tree.find((n) => n.project.id === g.projectId);
@@ -444,6 +448,15 @@ export const useGroups = create<GroupState>((set, get) => {
         { id: uid("tab"), kind: "agent", sessionId, agentId, title },
         (t) => t.kind === "agent" && t.sessionId === sessionId && t.agentId === agentId,
       ),
+
+    openItem: (groupId, ref, title) => {
+      const r: ForgeRef = { accountId: ref.accountId, repo: ref.repo, number: ref.number, type: ref.type };
+      placeTab(
+        groupId,
+        { id: uid("tab"), kind: "item", ref: r, title },
+        (t) => t.kind === "item" && !!t.ref && t.ref.accountId === r.accountId && t.ref.repo === r.repo && t.ref.number === r.number && t.ref.type === r.type,
+      );
+    },
   };
 });
 

@@ -2,10 +2,10 @@
 // the shortcuts list all read from here.
 //
 // Conventions:
-// - macOS uses ⌘. Windows/Linux use Ctrl, but most letter keys add Shift (Ctrl+Shift+T) because
-//   terminals need plain Ctrl+letter (Ctrl+C interrupts...). Close tab is the exception:
-//   Ctrl+W, as in browsers (so Ctrl+W no longer reaches the shell). Other plain Ctrl+letter
-//   bindings are left to a focused terminal.
+// - macOS uses ⌘. Windows/Linux use Ctrl, but most letter keys add Shift (Ctrl+Shift+B) because
+//   terminals need plain Ctrl+letter (Ctrl+C interrupts...). The exceptions are browser-like:
+//   Ctrl+N (new group), Ctrl+T (new tab) and Ctrl+W (close tab), so those no longer reach the
+//   shell. Other plain Ctrl+letter bindings are left to a focused terminal.
 // - Keys are matched by physical position (`code`), so they work on any keyboard layout.
 // - No bracket/backslash keys and no bare Ctrl+Alt+letter: on many layouts (e.g. Swedish)
 //   those type characters via AltGr.
@@ -25,6 +25,7 @@ export type ShortcutId =
   | "togglePanel"
   | "newTab"
   | "newGroup"
+  | "newGroupIn"
   | "closeTab"
   | "nextTab"
   | "prevTab"
@@ -59,19 +60,15 @@ function key(code: string, mods: Mods = {}): Combo {
   return isMac ? { ...rest, meta: mod, ctrl, code } : { ...rest, ctrl: mod || ctrl, code };
 }
 
-/** A letter shortcut: ⌘X on macOS, Ctrl+Shift+X elsewhere. `second` adds ⇧ / Alt for a related action. */
-function letter(code: string, second = false): Combo {
-  return isMac ? { meta: true, shift: second, code } : { ctrl: true, shift: true, alt: second, code };
-}
-
 export const SHORTCUTS: Shortcut[] = [
   { id: "togglePanel", section: "Panel", label: "Show / hide the panel", combos: [key("KeyB", { mod: true, shift: true })] },
-  { id: "newTab", section: "Panel", label: "New tab (then 1–4 to pick)", combos: [key("Enter", { mod: true })] },
+  { id: "newTab", section: "Panel", label: "New tab (then 1–8 to pick)", combos: [key("KeyT", { mod: true })] },
   { id: "closeTab", section: "Panel", label: "Close tab", combos: [key("KeyW", { mod: true })] },
   { id: "nextTab", section: "Panel", label: "Next tab", combos: [key("Tab", { ctrl: true })] },
   { id: "prevTab", section: "Panel", label: "Previous tab", combos: [key("Tab", { ctrl: true, shift: true })] },
 
-  { id: "newGroup", section: "Groups", label: "New group", combos: [letter("KeyN")] },
+  { id: "newGroup", section: "Groups", label: "New group in the current workspace", combos: [key("KeyN", { mod: true })] },
+  { id: "newGroupIn", section: "Groups", label: "New group in a workspace you pick", combos: [key("KeyN", { mod: true, shift: true })] },
   {
     id: "goToGroup",
     section: "Groups",
@@ -251,9 +248,9 @@ export function shortcutLabel(id: ShortcutId, overrides = useShortcuts.getState(
 }
 
 /** Re-renders with current bindings; use in components that show shortcut labels. */
-export function useShortcutLabel(id: ShortcutId): string {
+export function useShortcutLabel(id: ShortcutId | undefined): string {
   const overrides = useShortcuts((s) => s.overrides);
-  return shortcutLabel(id, overrides);
+  return id ? shortcutLabel(id, overrides) : "";
 }
 
 /** The modifier shown in hints ("⌘" or "Ctrl"). */

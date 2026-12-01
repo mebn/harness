@@ -4,6 +4,7 @@ import { IconButton } from "@/components/common/icon-button";
 import { ProjectSidebar } from "@/components/sidebar/project-sidebar";
 import { Button } from "@/components/ui/button";
 import { GroupView } from "@/components/workspace/group-view";
+import { ForgeView } from "@/components/forge/forge-view";
 import { Breadcrumb } from "./breadcrumb";
 import { useAddWorkspace } from "@/components/sidebar/project-sidebar";
 import { storage } from "@/lib/storage";
@@ -11,7 +12,8 @@ import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
 import { useLayout } from "@/stores/layout-store";
 import { shortcutLabel } from "@/lib/shortcuts";
-import { useGroups } from "@/stores/group-store";
+import { useActiveGroup, useGroups } from "@/stores/group-store";
+import type { ForgeKind } from "@/lib/tabs";
 import { useQuickLink } from "@/hooks/use-quick-link";
 import {
   WINDOW_CONTROLS_WIDTH,
@@ -101,8 +103,9 @@ export function AppShell() {
       <div className="flex h-full min-w-[320px] flex-1 flex-col border-l border-(--pane-border)">
         <TopBar />
         {/* 1px taller than the window, so the cards' bottom border falls off its edge. */}
-        <div className="-mb-px min-h-0 flex-1 overflow-hidden">
+        <div className="relative -mb-px min-h-0 flex-1 overflow-hidden">
           <GroupStack />
+          <ForgeWindow />
         </div>
       </div>
     </div>
@@ -116,6 +119,7 @@ export function AppShell() {
 function GroupStack() {
   const groups = useGroups((s) => s.groups);
   const activeId = useGroups((s) => s.activeId);
+  const covered = useLayout((s) => !!s.forgeView);
   const [visited, setVisited] = useState<string[]>([]);
 
   useEffect(() => {
@@ -131,7 +135,7 @@ function GroupStack() {
   const mounted = activeId && !visited.includes(activeId) ? [...visited, activeId] : visited;
 
   return (
-    <div className="relative h-full overflow-hidden">
+    <div className={cn("relative h-full overflow-hidden", covered && "layer-hidden")}>
       {mounted.map((id) => {
         const group = groups.find((g) => g.id === id);
         if (!group) return null;
@@ -143,6 +147,29 @@ function GroupStack() {
       })}
       {!active && <EmptyState />}
     </div>
+  );
+}
+
+/**
+ * Issues, boards, merge requests or todos opened from the sidebar, over the groups (which stay
+ * mounted underneath). Each view stays mounted once opened, keeping its filters.
+ */
+function ForgeWindow() {
+  const view = useLayout((s) => s.forgeView);
+  const projectId = useActiveGroup()?.projectId;
+  const [opened, setOpened] = useState<ForgeKind[]>([]);
+  useEffect(() => {
+    if (view && !opened.includes(view)) setOpened((o) => [...o, view]);
+  }, [view, opened]);
+  const shown = view && !opened.includes(view) ? [...opened, view] : opened;
+  return (
+    <>
+      {shown.map((kind) => (
+        <div key={kind} className={cn("pane-card pane-card-focused absolute inset-0 overflow-hidden", kind !== view && "layer-hidden")}>
+          <ForgeView kind={kind} projectId={projectId} active={kind === view} />
+        </div>
+      ))}
+    </>
   );
 }
 

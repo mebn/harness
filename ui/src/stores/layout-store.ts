@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { storage } from "@/lib/storage";
+import type { ForgeKind } from "@/lib/tabs";
 
 const SIDEBAR_KEY = "harness.sidebarOpen";
 const PANEL_KEY = "harness.panelOpen";
@@ -41,6 +42,12 @@ type LayoutState = {
   settingsCategory: string | undefined;
   /** The group whose name is being edited in the sidebar. */
   renamingGroup: string | null;
+  /** A full-window GitHub/GitLab view opened from the sidebar, shown instead of the groups. */
+  forgeView: ForgeKind | null;
+  setForgeView: (view: ForgeKind | null) => void;
+  /** The workspace picker for a new group is open. */
+  pickWorkspace: boolean;
+  setPickWorkspace: (open: boolean) => void;
   /** True while ⌘/Ctrl is held on its own: the sidebar shows group numbers. */
   modHeld: boolean;
   /** A short message shown at the bottom of the window, cleared after a moment. */
@@ -83,6 +90,10 @@ export const useLayout = create<LayoutState>((set, get) => ({
   settingsOpen: false,
   settingsCategory: undefined,
   renamingGroup: null,
+  forgeView: null,
+  setForgeView: (forgeView) => get().forgeView !== forgeView && set({ forgeView }),
+  pickWorkspace: false,
+  setPickWorkspace: (pickWorkspace) => set({ pickWorkspace }),
   modHeld: false,
   notice: null,
   notify: (notice) => {
