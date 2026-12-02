@@ -69,7 +69,7 @@ export function GroupItem({ group, dragging }: Props) {
       data-flip-key={group.id}
       data-group-row={group.id}
       data-project={group.projectId}
-      className={cn("relative rounded-lg", dragging && "z-20 bg-(--backdrop) shadow-lg ring-1 ring-sidebar-border")}
+      className={cn("relative rounded-lg", dragging && "z-20 bg-(--pane-focused) shadow-lg ring-1 ring-sidebar-border")}
     >
       <div
         role="button"

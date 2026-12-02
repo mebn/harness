@@ -16,14 +16,19 @@ export function useCustomTitleBar() {
   return !useIsMac();
 }
 
-/**
- * The title bar's height on macOS, in px (not rem, so text size doesn't move it). The traffic
- * lights are placed on its middle (`trafficLightPosition` in src/main/windows.ts).
- */
-export const MAC_TITLE_BAR_HEIGHT = 40;
+/** Space above the sidebar's New chat and Search off macOS, in px. */
+export const SIDEBAR_TOP = 8;
 
-/** Room left of the header's buttons for the traffic lights (which end ~66px in), with a gap. */
-export const MAC_TRAFFIC_LIGHTS_WIDTH = 74;
+/**
+ * macOS: the height of the strip at the window's top where the traffic lights sit (above the
+ * sidebar's New chat and Search) and of the card's header beside it, in px (not rem, so text
+ * size doesn't move it). The lights are centred on it (`trafficLightPosition` in
+ * src/main/windows.ts).
+ */
+export const MAC_TITLE_BAR_HEIGHT = 36;
+
+/** Room left of the card header's buttons for the traffic lights (which end ~68px in), with a gap. */
+export const MAC_TRAFFIC_LIGHTS_WIDTH = 76;
 
 /** True on macOS, where the traffic lights sit over the top-left corner. */
 export function useMacTitleBar() {

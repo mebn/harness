@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { Window } from "@/lib/backend";
 import { storage } from "@/lib/storage";
 
 export type ThemePref = "light" | "dark" | "system";
@@ -29,14 +30,17 @@ export const useTheme = create<ThemeState>((set) => ({
   theme: resolve(initialPref),
   setPref: (pref) => {
     storage.set(KEY, pref);
+    Window.SetTheme(pref);
     const theme = resolve(pref);
     apply(theme);
     set({ pref, theme });
   },
 }));
 
-// Apply before first paint and follow OS changes when set to "system".
+// Apply before first paint and follow OS changes when set to "system". The window's native
+// material (the translucent backdrop on macOS) follows the same choice.
 apply(useTheme.getState().theme);
+Window.SetTheme(initialPref);
 media.addEventListener("change", () => {
   const { pref } = useTheme.getState();
   if (pref === "system") {

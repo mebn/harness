@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowDownUp, Check, FolderPlus, Plus, Search, Settings, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, Check, FolderPlus, Search, Settings, SquarePen, type LucideIcon } from "lucide-react";
 import { KIND_META } from "@/components/workspace/tab-meta";
 import { FORGE_KINDS } from "@/lib/tabs";
 import { IconButton } from "@/components/common/icon-button";
@@ -11,7 +11,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { dragStyle, MAC_TITLE_BAR_HEIGHT, onTitleBarDoubleClick, useMacTitleBar } from "@/components/layout/window-controls";
+import {
+  SIDEBAR_TOP,
+  MAC_TITLE_BAR_HEIGHT,
+  dragStyle,
+  onTitleBarDoubleClick,
+  useMacTitleBar,
+} from "@/components/layout/window-controls";
 import { useShortcutLabel } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/stores/app-store";
@@ -67,12 +73,25 @@ export function ProjectSidebar() {
 
   return (
     <aside className="group/sidebar flex h-full flex-col text-sidebar-foreground">
-      {/* On macOS the traffic lights sit here; the strip doubles as the window's drag region. */}
-      {isMac && <div className="h-10 shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT }} onDoubleClick={onTitleBarDoubleClick} />}
+      {/* On macOS the traffic lights sit in a strip at the top, which drags the window like the
+          card's header beside it. */}
+      {isMac && <div className="shrink-0" style={{ ...dragStyle, height: MAC_TITLE_BAR_HEIGHT }} onDoubleClick={onTitleBarDoubleClick} />}
 
-      <nav className="flex shrink-0 flex-col gap-px px-2 pt-1">
-        <NavRow icon={Plus} label="New" shortcut="newGroup" onClick={newGroupHere} />
-        <NavRow icon={Search} label="Search" shortcut="search" onClick={() => setSearchOpen(true)} />
+      {/* New chat and Search. */}
+      <div className="flex shrink-0 items-center gap-1.5 px-2" style={{ marginTop: isMac ? 0 : SIDEBAR_TOP }}>
+        <TopButton label="New chat" shortcut="newGroup" onClick={newGroupHere} className="@container min-w-0 flex-1 px-2.5">
+          {/* Too narrow for its label (a slim sidebar), the button is just the icon. */}
+          <span className="flex items-center gap-2">
+            <SquarePen />
+            <span className="hidden whitespace-nowrap @[6rem]:inline">New chat</span>
+          </span>
+        </TopButton>
+        <TopButton label="Search" shortcut="search" onClick={() => setSearchOpen(true)} className="w-8">
+          <Search />
+        </TopButton>
+      </div>
+
+      <nav className="flex shrink-0 flex-col gap-px px-2 pt-3">
         {/* GitHub/GitLab, full window. */}
         {FORGE_KINDS.map((kind) => (
           <NavRow
@@ -126,7 +145,41 @@ export function ProjectSidebar() {
   );
 }
 
-/** An app-wide action at the top of the sidebar, with its shortcut on hover. */
+/** A raised button in the sidebar's top row, with its name and shortcut in a tooltip. */
+function TopButton({
+  label,
+  shortcut,
+  onClick,
+  className,
+  children,
+}: {
+  label: string;
+  shortcut: Parameters<typeof useShortcutLabel>[0];
+  onClick: () => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const keys = useShortcutLabel(shortcut);
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button
+          onClick={onClick}
+          aria-label={label}
+          className={cn(
+            "sidebar-raised flex h-8 shrink-0 items-center justify-center rounded-[10px] text-[13px] font-medium text-sidebar-foreground transition-[background-color,scale] duration-150 active:scale-[0.97] [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+            className,
+          )}
+        >
+          {children}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{keys ? `${label} (${keys})` : label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** An app-wide view at the top of the sidebar, with its shortcut on hover. */
 function NavRow({
   icon: Icon,
   label,

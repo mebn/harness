@@ -59,7 +59,7 @@ export function ProjectItem({
   return (
     <div
       data-flip-key={project.id}
-      className={cn("relative rounded-lg", dragging && "z-20 bg-(--backdrop) shadow-lg ring-1 ring-sidebar-border")}
+      className={cn("relative rounded-lg", dragging && "z-20 bg-(--pane-focused) shadow-lg ring-1 ring-sidebar-border")}
     >
       <Collapsible open={project.expanded}>
         <div

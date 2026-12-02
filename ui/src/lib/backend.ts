@@ -61,6 +61,8 @@ export const Window = {
   Minimise: () => bridge.window("minimise"),
   ToggleMaximise: () => bridge.window("toggle-maximise"),
   Close: () => bridge.window("close"),
+  /** The app's theme, for the window's native parts (the macOS vibrancy behind the backdrop). */
+  SetTheme: (pref: "light" | "dark" | "system") => bridge.window(`theme-${pref}`),
 };
 
 export const Browser = {

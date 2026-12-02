@@ -1,6 +1,6 @@
 // Bridges the windows and the backend: bound-method calls, events both ways, window controls
 // and the few native calls the UI makes (links, file pickers).
-import { BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { BrowserWindow, dialog, ipcMain, nativeTheme, shell } from "electron";
 import {
   IpcCall,
   IpcEmit,
@@ -62,6 +62,11 @@ export function setupIpc(services: Record<string, object>) {
   });
 
   ipcMain.on(IpcWindow, (e, action: WindowAction) => {
+    // The app's theme, which the macOS vibrancy behind the backdrop follows.
+    if (action.startsWith("theme-")) {
+      nativeTheme.themeSource = action.slice("theme-".length) as "light" | "dark" | "system";
+      return;
+    }
     const win = BrowserWindow.fromWebContents(e.sender);
     if (!win) return;
     if (action === "minimise") win.minimize();

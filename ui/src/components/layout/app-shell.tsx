@@ -5,7 +5,6 @@ import { ProjectSidebar } from "@/components/sidebar/project-sidebar";
 import { Button } from "@/components/ui/button";
 import { GroupView } from "@/components/workspace/group-view";
 import { ForgeView } from "@/components/forge/forge-view";
-import { Breadcrumb } from "./breadcrumb";
 import { useAddWorkspace } from "@/components/sidebar/project-sidebar";
 import { storage } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -101,12 +100,15 @@ export function AppShell() {
         className="relative z-10 -mx-1 h-full w-2 shrink-0 cursor-col-resize"
         style={noDragStyle}
       />
-      <div className="flex h-full min-w-[320px] flex-1 flex-col border-l border-(--pane-border)">
-        <TopBar />
-        {/* 1px taller and wider than the window, so the cards' bottom and right borders fall off its edges. */}
-        <div className="relative -mr-px -mb-px min-h-0 flex-1 overflow-hidden">
-          <GroupStack />
-          <ForgeWindow />
+      {/* The main card fills the window beside the sidebar, under its own header. */}
+      <div className="relative flex h-full min-w-[320px] flex-1 flex-col">
+        <div className="main-card flex min-h-0 flex-1 flex-col">
+          <TopBar />
+          {/* 1px taller and wider than the card, so the panes' bottom and right borders fall off its edges. */}
+          <div className="relative -mr-px -mb-px min-h-0 flex-1 overflow-hidden">
+            <GroupStack />
+            <ForgeWindow />
+          </div>
         </div>
       </div>
     </div>
@@ -194,6 +196,11 @@ function EmptyState() {
   );
 }
 
+/**
+ * The main card's header, which is also the window's title bar there: draggable, with the
+ * sidebar and panel toggles on the right. With the sidebar shut on macOS, the traffic lights
+ * sit at its left.
+ */
 function TopBar() {
   const toggleSidebar = useLayout((s) => s.toggleSidebar);
   const sidebarOpen = useLayout((s) => s.sidebarOpen);
@@ -202,13 +209,10 @@ function TopBar() {
   const isMac = useMacTitleBar();
   const customControls = useCustomTitleBar();
   return (
-    // Part of the window's title bar, with a line under it across the chat and the panel:
-    // draggable, and padded around OS/window controls.
     <header
       onDoubleClick={onTitleBarDoubleClick}
-      // The room left for the traffic lights eases in step with the sidebar's width, so the
-      // header's buttons never pass under them while it opens or closes.
-      className="sidebar-pad-anim flex h-10 shrink-0 items-center gap-1 border-b border-(--pane-border) bg-(--titlebar) px-1.5"
+      // The room for the traffic lights eases in step with the sidebar's width.
+      className="sidebar-pad-anim flex h-10 shrink-0 items-center justify-end gap-0.5 bg-(--pane-focused) px-1.5"
       style={{
         ...dragStyle,
         height: isMac ? MAC_TITLE_BAR_HEIGHT : undefined,
@@ -216,16 +220,10 @@ function TopBar() {
         paddingRight: customControls ? WINDOW_CONTROLS_WIDTH : undefined,
       }}
     >
-      <IconButton label={`Toggle sidebar (${shortcutLabel("toggleSidebar")})`} onClick={toggleSidebar} style={noDragStyle}>
+      <IconButton label={`${sidebarOpen ? "Hide" : "Show"} sidebar (${shortcutLabel("toggleSidebar")})`} onClick={toggleSidebar} style={noDragStyle}>
         <PanelLeft />
       </IconButton>
-      <Breadcrumb />
-      <IconButton
-        label={`${panelOpen ? "Hide" : "Show"} panel (${shortcutLabel("togglePanel")})`}
-        onClick={togglePanel}
-        className="ml-auto"
-        style={noDragStyle}
-      >
+      <IconButton label={`${panelOpen ? "Hide" : "Show"} panel (${shortcutLabel("togglePanel")})`} onClick={togglePanel} style={noDragStyle}>
         <PanelRight />
       </IconButton>
     </header>

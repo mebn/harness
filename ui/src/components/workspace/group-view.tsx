@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { Plus, RotateCw, ShieldCheck, ShieldOff, X } from "lucide-react";
 import { AgentTab } from "@/components/chat/agent-view";
 import { useLiveReorder } from "@/hooks/use-live-reorder";
@@ -39,11 +39,24 @@ const CHAT_MIN = 420;
 
 /**
  * One group: its chat in the middle and, when open, the panel on the right with the group's
- * tabs. Every tab stays mounted while the group is (hidden when not shown), so terminals and
- * pages keep running.
+ * tabs. Every tab stays mounted while the group is (hidden when not shown, and while the panel
+ * is shut), so terminals and pages keep running.
  */
 export function GroupView({ group, active }: { group: Group; active: boolean }) {
   const panelOpen = useLayout((s) => s.panelOpen);
+
+  // Opening the panel puts the keyboard in its terminal, when a terminal is the tab shown.
+  const wasOpen = useRef(panelOpen);
+  useEffect(() => {
+    const opened = panelOpen && !wasOpen.current;
+    wasOpen.current = panelOpen;
+    if (!opened || !active || !group.activeTab) return;
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLTextAreaElement>(`[data-tab-content="${CSS.escape(group.activeTab!)}"] .xterm-helper-textarea`)
+        ?.focus();
+    });
+  }, [panelOpen, active, group.activeTab]);
   const fontSizes = useSettings((s) => s.fontSizes);
   const ui = useSettings((s) => uiScale(s.uiFontSize));
 
@@ -54,7 +67,7 @@ export function GroupView({ group, active }: { group: Group; active: boolean }) 
           <ChatView sessionId={group.sessionId} groupId={group.id} visible={active} />
         </Scaled>
       </div>
-      {panelOpen && <Panel group={group} active={active} />}
+      <Panel group={group} active={active && panelOpen} hidden={!panelOpen} />
     </div>
   );
 }
@@ -68,7 +81,7 @@ function Scaled({ kind, size, uiScale, children }: { kind: ContentKind; size: nu
   );
 }
 
-function Panel({ group, active }: { group: Group; active: boolean }) {
+function Panel({ group, active, hidden }: { group: Group; active: boolean; hidden: boolean }) {
   const width = useLayout((s) => s.panelWidth);
   const panel = useRef<HTMLDivElement>(null);
   const [resizing, setResizing] = useState(false);
@@ -106,7 +119,11 @@ function Panel({ group, active }: { group: Group; active: boolean }) {
   };
 
   return (
-    <div ref={panel} className="pane-card pane-card-focused relative flex shrink-0 flex-col" style={{ width, maxWidth: `calc(100% - ${CHAT_MIN}px)` }}>
+    <div
+      ref={panel}
+      className={cn("pane-card pane-card-focused relative flex shrink-0 flex-col", hidden && "hidden")}
+      style={{ width, maxWidth: `calc(100% - ${CHAT_MIN}px)` }}
+    >
       <div
         onPointerDown={onPointerDown}
         className={cn("absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize", resizing && "bg-ring/20")}
@@ -115,7 +132,8 @@ function Panel({ group, active }: { group: Group; active: boolean }) {
       <div className={cn("relative min-h-0 flex-1 overflow-hidden", resizing && "pointer-events-none")}>
         {group.tabs.map((tab) => {
           const shown = !picking && tab.id === group.activeTab;
-          if (shown) started.current.add(tab.id);
+          // Tabs start only once seen, so a shut panel doesn't start a shell.
+          if (shown && !hidden) started.current.add(tab.id);
           return (
             <div key={tab.id} data-tab-content={tab.id} className={cn("absolute inset-0 overflow-hidden", !shown && "layer-hidden")}>
               {started.current.has(tab.id) && (

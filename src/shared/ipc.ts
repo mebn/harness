@@ -16,7 +16,8 @@ export interface HarnessEvent<T = any> {
   data: T;
 }
 
-export type WindowAction = "minimise" | "toggle-maximise" | "close";
+/** Window controls, and the app's theme (which the translucent backdrop's material follows). */
+export type WindowAction = "minimise" | "toggle-maximise" | "close" | "theme-light" | "theme-dark" | "theme-system";
 
 export interface OpenDialogOptions {
   title?: string;

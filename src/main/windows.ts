@@ -37,10 +37,13 @@ function newMainWindow(): BrowserWindow {
     // The app draws its own title bar; macOS keeps native traffic lights.
     frame: mac,
     titleBarStyle: mac ? "hidden" : undefined,
-    // Centred on the UI's 40px title bar (MAC_TITLE_BAR_HEIGHT); the buttons are 14px tall.
-    trafficLightPosition: mac ? { x: 14, y: 13 } : undefined,
-    // Solid, matching the light theme's backdrop until the page paints its own.
-    backgroundColor: "#eeeeee",
+    // Centred on the UI's 36px strip at the top (MAC_TITLE_BAR_HEIGHT); the buttons are 14px tall.
+    trafficLightPosition: mac ? { x: 16, y: 11 } : undefined,
+    // macOS: the backdrop (sidebar and the gap around the card) is translucent over the
+    // sidebar material. Elsewhere solid, matching the light theme's backdrop until the page
+    // paints its own.
+    vibrancy: mac ? "sidebar" : undefined,
+    backgroundColor: mac ? "#00000000" : "#eeeeee",
     // The browser panel shows sites in <webview>s (see guardWebviews).
     webPreferences: { ...webPreferences, webviewTag: true },
   });
